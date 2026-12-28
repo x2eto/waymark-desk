@@ -7,6 +7,7 @@ import {
   calculateProgress,
   type ProgressStats,
 } from '@/services/progress.service';
+import { isTaskOverdue } from '@/services/time.service';
 import type { Task, TaskPriority } from '@/types/entities';
 import type { RoadmapSummary } from '@/hooks/useRoadmaps';
 
@@ -30,6 +31,7 @@ interface DashboardSnapshot {
   overall: ProgressStats;
   activeCount: number;
   totalCount: number;
+  overdueCount: number;
   upcomingTasks: DashboardTaskItem[];
   recentCompleted: DashboardTaskItem[];
 }
@@ -43,11 +45,17 @@ const EMPTY_SNAPSHOT: DashboardSnapshot = {
   overall: calculateProgress([]),
   activeCount: 0,
   totalCount: 0,
+  overdueCount: 0,
   upcomingTasks: [],
   recentCompleted: [],
 };
 
-function compareUpcoming(a: Task, b: Task): number {
+function compareUpcoming(a: Task, b: Task, now: Date): number {
+  const overdueA = isTaskOverdue(a, now);
+  const overdueB = isTaskOverdue(b, now);
+  if (overdueA !== overdueB) {
+    return overdueA ? -1 : 1;
+  }
   if (a.status !== b.status) {
     return a.status === 'doing' ? -1 : 1;
   }
@@ -72,7 +80,7 @@ function compareRecentCompleted(a: Task, b: Task): number {
  * Dashboard 聚合数据：
  * - 总体统计覆盖所有未归档路线（active + completed），排除 archived
  * - 活跃路线卡片只展示 active
- * - 近期任务取活跃路线下 todo / doing 任务
+ * - 近期任务取活跃路线下 todo / doing 任务，已逾期任务排在最前并高亮
  * - 最近完成取未归档路线下 done 任务（按 completedAt 倒序）
  */
 export function useDashboardStats(): DashboardStats {
@@ -122,9 +130,15 @@ export function useDashboardStats(): DashboardStats {
       phaseTitle: phaseTitleById.get(task.phaseId) ?? '未知阶段',
     });
 
-    const upcomingTasks = scopedTasks
-      .filter((task) => activeIds.has(task.roadmapId) && (task.status === 'todo' || task.status === 'doing'))
-      .sort(compareUpcoming)
+    const now = new Date();
+    const activeScopedTasks = scopedTasks.filter(
+      (task) =>
+        activeIds.has(task.roadmapId) && (task.status === 'todo' || task.status === 'doing'),
+    );
+    const overdueCount = activeScopedTasks.filter((task) => isTaskOverdue(task, now)).length;
+
+    const upcomingTasks = activeScopedTasks
+      .sort((a, b) => compareUpcoming(a, b, now))
       .slice(0, UPCOMING_LIMIT)
       .map(toItem);
 
@@ -139,6 +153,7 @@ export function useDashboardStats(): DashboardStats {
       overall: calculateProgress(scopedTasks),
       activeCount: activeIds.size,
       totalCount: roadmaps.length,
+      overdueCount,
       upcomingTasks,
       recentCompleted,
     };

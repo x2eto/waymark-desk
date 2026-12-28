@@ -118,7 +118,7 @@ export default function RoadmapsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">学习路线</h1>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">学习路线</h1>
           <p className="text-sm text-muted-foreground">管理多条学习路线的阶段与任务。</p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -154,7 +154,7 @@ export default function RoadmapsPage() {
       </div>
 
       {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           {[0, 1, 2].map((placeholder) => (
             <div
               key={placeholder}
@@ -186,7 +186,7 @@ export default function RoadmapsPage() {
           }
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           {filteredItems.map((summary) => (
             <RoadmapCard
               key={summary.roadmap.id}

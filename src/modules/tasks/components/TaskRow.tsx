@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Check } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,9 +11,11 @@ import {
 } from '@/components/ui/select';
 import { PriorityBadge } from '@/components/common/PriorityBadge';
 import { moveTask, updateTaskStatus } from '@/database/repositories/task.repo';
+import { getTaskDueInfo } from '@/services/time.service';
 import { useUIStore } from '@/stores/ui.store';
 import type { Task, TaskStatus } from '@/types/entities';
 import { cn } from '@/utils/cn';
+import { formatDate } from '@/utils/date';
 import { TASK_STATUS_OPTIONS } from '@/utils/labels';
 
 interface TaskRowProps {
@@ -28,6 +30,8 @@ export function TaskRow({ task, index, total }: TaskRowProps) {
   const [busy, setBusy] = useState(false);
   const isDone = task.status === 'done';
   const isInactive = isDone || task.status === 'skipped';
+  const dueInfo = getTaskDueInfo(task);
+  const isOverdue = dueInfo.state === 'overdue';
 
   async function handleToggle() {
     if (busy) {
@@ -75,7 +79,12 @@ export function TaskRow({ task, index, total }: TaskRowProps) {
   }
 
   return (
-    <li className="flex flex-wrap items-start gap-x-2.5 gap-y-1.5 px-3 py-2.5">
+    <li
+      className={cn(
+        'flex flex-wrap items-start gap-x-2.5 gap-y-1.5 px-3 py-2.5',
+        isOverdue && 'bg-destructive/[0.04]',
+      )}
+    >
       <button
         type="button"
         onClick={() => void handleToggle()}
@@ -107,6 +116,29 @@ export function TaskRow({ task, index, total }: TaskRowProps) {
         </button>
         {task.description && (
           <p className="line-clamp-1 text-xs text-muted-foreground">{task.description}</p>
+        )}
+        {task.plannedDate && (
+          <p
+            className={cn(
+              'flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs',
+              isOverdue ? 'font-medium text-destructive' : 'text-muted-foreground',
+            )}
+          >
+            <span className="inline-flex items-center gap-1">
+              <CalendarDays className="size-3" />
+              {formatDate(task.plannedDate)}
+            </span>
+            {isOverdue && (
+              <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] leading-none">
+                {dueInfo.label}
+              </span>
+            )}
+            {dueInfo.state === 'today' && (
+              <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[11px] leading-none text-amber-600 dark:text-amber-400">
+                今天到期
+              </span>
+            )}
+          </p>
         )}
       </div>
 

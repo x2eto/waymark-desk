@@ -10,6 +10,7 @@ import {
   Route as RouteIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -27,7 +28,9 @@ import { BackupReminderBanner } from '@/modules/dashboard/components/BackupRemin
 import { StatCard } from '@/modules/dashboard/components/StatCard';
 import { useDashboardStats, type DashboardTaskItem } from '@/hooks/useDashboardStats';
 import { updateTaskStatus } from '@/database/repositories/task.repo';
+import { getTaskDueInfo } from '@/services/time.service';
 import { useUIStore } from '@/stores/ui.store';
+import { cn } from '@/utils/cn';
 import { formatDate } from '@/utils/date';
 
 export default function DashboardPage() {
@@ -37,6 +40,7 @@ export default function DashboardPage() {
     overall,
     activeCount,
     totalCount,
+    overdueCount,
     upcomingTasks,
     recentCompleted,
   } = useDashboardStats();
@@ -59,7 +63,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">学习总览</h1>
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">学习总览</h1>
         <p className="text-sm text-muted-foreground">查看当前学习路线、近期任务与整体进度。</p>
       </div>
 
@@ -67,7 +71,7 @@ export default function DashboardPage() {
 
       {isLoading ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
             {[0, 1, 2, 3].map((placeholder) => (
               <div
                 key={placeholder}
@@ -86,7 +90,7 @@ export default function DashboardPage() {
         </>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
             <StatCard
               icon={RouteIcon}
               label="活跃路线"
@@ -97,7 +101,11 @@ export default function DashboardPage() {
               icon={ListChecks}
               label="有效任务"
               value={overall.effectiveCount}
-              hint="不含已跳过任务"
+              hint={
+                overdueCount > 0
+                  ? `不含已跳过任务 · 已逾期 ${overdueCount} 个`
+                  : '不含已跳过任务'
+              }
             />
             <StatCard
               icon={CheckCircle2}
@@ -136,7 +144,7 @@ export default function DashboardPage() {
                 }
               />
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
                 {activeRoadmaps.map((summary) => (
                   <ActiveRoadmapCard key={summary.roadmap.id} summary={summary} />
                 ))}
@@ -147,9 +155,19 @@ export default function DashboardPage() {
           <div className="grid gap-4 lg:grid-cols-5">
             <Card className="lg:col-span-3">
               <CardHeader>
-                <CardTitle>近期任务</CardTitle>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle>近期任务</CardTitle>
+                  {overdueCount > 0 && (
+                    <Badge
+                      variant="outline"
+                      className="border-transparent bg-destructive/10 text-destructive"
+                    >
+                      已逾期 {overdueCount} 项
+                    </Badge>
+                  )}
+                </div>
                 <CardDescription>
-                  优先展示进行中、高优先级与临近计划日期的任务，勾选即可打卡。
+                  已逾期任务优先展示并高亮提示，勾选即可打卡。
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -161,8 +179,16 @@ export default function DashboardPage() {
                   <ul className="divide-y rounded-lg border">
                     {upcomingTasks.map((item) => {
                       const isCompleting = completingId === item.task.id;
+                      const dueInfo = getTaskDueInfo(item.task);
+                      const isOverdue = dueInfo.state === 'overdue';
                       return (
-                        <li key={item.task.id} className="flex items-start gap-3 px-3 py-3">
+                        <li
+                          key={item.task.id}
+                          className={cn(
+                            'flex items-start gap-3 px-3 py-3',
+                            isOverdue && 'bg-destructive/[0.04]',
+                          )}
+                        >
                           <button
                             type="button"
                             aria-label={`标记「${item.task.title}」为已完成`}
@@ -185,6 +211,22 @@ export default function DashboardPage() {
                               </button>
                               <PriorityBadge priority={item.task.priority} short />
                               {item.task.status === 'doing' && <TaskStatusBadge status="doing" />}
+                              {isOverdue && (
+                                <Badge
+                                  variant="outline"
+                                  className="border-transparent bg-destructive/10 text-destructive"
+                                >
+                                  {dueInfo.label}
+                                </Badge>
+                              )}
+                              {dueInfo.state === 'today' && (
+                                <Badge
+                                  variant="outline"
+                                  className="border-transparent bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                                >
+                                  今天到期
+                                </Badge>
+                              )}
                             </div>
                             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                               <span>{item.roadmapTitle}</span>
@@ -193,7 +235,13 @@ export default function DashboardPage() {
                               {item.task.plannedDate && (
                                 <>
                                   <span>·</span>
-                                  <span className="inline-flex items-center gap-1">
+                                  <span
+                                    className={cn(
+                                      'inline-flex items-center gap-1',
+                                      isOverdue &&
+                                        'font-medium text-destructive',
+                                    )}
+                                  >
                                     <CalendarDays className="size-3" />
                                     {formatDate(item.task.plannedDate)}
                                   </span>

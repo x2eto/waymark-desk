@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowUpRight, Clock, Layers, Trash2 } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Clock, Layers, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,6 +28,7 @@ import { ProjectManager } from '@/modules/projects/components/ProjectManager';
 import { ResourceManager } from '@/modules/resources/components/ResourceManager';
 import { useTaskDetail } from '@/hooks/useTaskDetail';
 import { deleteTaskCascade, updateTask } from '@/database/repositories/task.repo';
+import { getTaskDueInfo } from '@/services/time.service';
 import { useUIStore } from '@/stores/ui.store';
 import { taskFormSchema, type TaskFormValues } from '@/types/schemas';
 import { formatDateTime } from '@/utils/date';
@@ -38,6 +39,7 @@ const EMPTY_VALUES: TaskFormValues = {
   title: '',
   status: 'todo',
   priority: 'medium',
+  plannedDate: '',
   description: '',
   objectives: '',
 };
@@ -60,11 +62,17 @@ export function TaskSheet() {
     control,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<TaskFormValues>({
     resolver: zodResolver(taskFormSchema),
     defaultValues: EMPTY_VALUES,
   });
+
+  const watchedStatus = watch('status');
+  const watchedPlannedDate = watch('plannedDate');
+  const dueInfo = getTaskDueInfo({ status: watchedStatus, plannedDate: watchedPlannedDate || undefined });
 
   // 路由切换时自动收起抽屉
   useEffect(() => {
@@ -79,6 +87,7 @@ export function TaskSheet() {
       title: task.title,
       status: task.status,
       priority: task.priority,
+      plannedDate: task.plannedDate ?? '',
       description: task.description ?? '',
       objectives: task.objectives ?? '',
     });
@@ -94,6 +103,7 @@ export function TaskSheet() {
         title: values.title.trim(),
         status: values.status,
         priority: values.priority,
+        plannedDate: emptyToUndefined(values.plannedDate),
         description: emptyToUndefined(values.description),
         objectives: emptyToUndefined(values.objectives),
       });
@@ -146,10 +156,10 @@ export function TaskSheet() {
       >
         <SheetContent
           side="right"
-          className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
+          className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:max-w-none data-[side=right]:sm:max-w-2xl"
         >
           {isLoading ? (
-            <div className="flex flex-1 flex-col gap-4 p-4">
+            <div className="flex flex-1 flex-col gap-4 p-3 sm:p-4">
               <div className="h-6 w-28 animate-pulse rounded bg-muted" />
               <div className="h-8 w-full animate-pulse rounded-lg bg-muted" />
               <div className="grid grid-cols-2 gap-4">
@@ -167,14 +177,14 @@ export function TaskSheet() {
             </div>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col">
-              <SheetHeader className="border-b pr-12">
+              <SheetHeader className="border-b px-3 py-3.5 pr-12 sm:p-4 sm:pr-12">
                 <SheetTitle>任务详情</SheetTitle>
                 <SheetDescription>
                   编辑任务基础信息，并在下方管理参考资料、学习笔记与项目成果。
                 </SheetDescription>
               </SheetHeader>
 
-              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3 sm:p-4">
                 <form
                   id="task-form"
                   onSubmit={(event) => void submit(event)}
@@ -194,7 +204,7 @@ export function TaskSheet() {
                     )}
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="task-status">任务状态</Label>
                       <Controller
@@ -237,6 +247,52 @@ export function TaskSheet() {
                         )}
                       />
                     </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor="task-planned-date" className="inline-flex items-center gap-1.5">
+                        <CalendarDays className="size-3.5 text-muted-foreground" />
+                        计划完成日期
+                      </Label>
+                      {watchedPlannedDate && (
+                        <button
+                          type="button"
+                          onClick={() => setValue('plannedDate', '', { shouldDirty: true })}
+                          className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                          清除日期
+                        </button>
+                      )}
+                    </div>
+                    <Input
+                      id="task-planned-date"
+                      type="date"
+                      aria-invalid={Boolean(errors.plannedDate)}
+                      {...register('plannedDate')}
+                    />
+                    {errors.plannedDate && (
+                      <p className="text-xs text-destructive">{errors.plannedDate.message}</p>
+                    )}
+                    {dueInfo.state !== 'none' && (
+                      <p
+                        className={
+                          dueInfo.state === 'overdue'
+                            ? 'text-xs font-medium text-destructive'
+                            : dueInfo.state === 'today'
+                              ? 'text-xs font-medium text-amber-600 dark:text-amber-400'
+                              : 'text-xs text-muted-foreground'
+                        }
+                      >
+                        {dueInfo.label}
+                        {dueInfo.state === 'overdue' && '，建议尽快完成或调整计划日期'}
+                      </p>
+                    )}
+                    {!watchedPlannedDate && (
+                      <p className="text-xs text-muted-foreground">
+                        选填。设置后到期与逾期状态会在总览和任务列表中高亮提示。
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
@@ -307,7 +363,7 @@ export function TaskSheet() {
                   <div className="flex items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="size-3" />
-                      完成时间
+                      实际完成时间
                     </span>
                     <span>{task.completedAt ? formatDateTime(task.completedAt) : '未完成'}</span>
                   </div>
@@ -337,12 +393,13 @@ export function TaskSheet() {
                 </Button>
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t p-4">
+              <div className="flex flex-col-reverse items-stretch gap-2 border-t p-3 sm:flex-row sm:items-center sm:justify-end sm:p-4">
                 <Button
                   type="button"
                   variant="outline"
                   disabled={saving}
                   onClick={closeTaskSheet}
+                  className="sm:w-auto"
                 >
                   取消
                 </Button>

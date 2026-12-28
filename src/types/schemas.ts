@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseDateKey } from '@/utils/date';
 import { isProjectImageValue } from '@/utils/image';
 import { normalizeExternalUrl } from '@/utils/url';
 
@@ -164,6 +165,12 @@ export const taskFormSchema = z.object({
   title: z.string().trim().min(1, '请输入任务标题').max(120, '任务标题不能超过 120 个字符'),
   status: taskStatusSchema,
   priority: taskPrioritySchema,
+  plannedDate: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || (/^\d{4}-\d{2}-\d{2}$/.test(value) && parseDateKey(value) !== null), {
+      message: '计划完成日期格式不正确',
+    }),
   description: z.string().trim().max(1000, '任务描述不能超过 1000 个字符'),
   objectives: z.string().trim().max(1000, '学习目标不能超过 1000 个字符'),
 });

@@ -226,7 +226,7 @@ export default function RoadmapDetailPage() {
     <div className="space-y-6">
       <Card>
         <CardHeader className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Button variant="ghost" size="sm" asChild className="-ml-2 text-muted-foreground">
               <Link to="/roadmaps">
                 <ArrowLeft data-icon="inline-start" />
@@ -247,7 +247,7 @@ export default function RoadmapDetailPage() {
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-2">
-              <h1 className="text-2xl font-semibold tracking-tight break-words">
+              <h1 className="text-xl font-semibold tracking-tight break-words sm:text-2xl">
                 {roadmap.title}
               </h1>
               {roadmap.description && (

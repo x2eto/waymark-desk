@@ -86,3 +86,49 @@ export function getBackupStatus(
     isOverdue: days === null || days >= BACKUP_REMINDER_DAYS,
   };
 }
+
+/** 本地日期 → YYYY-MM-DD（不走 UTC，避免跨时区日期偏移） */
+export function toDateKey(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** 解析 YYYY-MM-DD 为本地零点；非法输入返回 null */
+export function parseDateKey(value: string): Date | null {
+  const parts = dateParts(value);
+  if (!parts) {
+    return null;
+  }
+  const [year, month, day] = parts;
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+}
+
+/** 日期加减天数（返回新的 Date，不修改原对象） */
+export function addDays(date: Date, amount: number): Date {
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  next.setDate(next.getDate() + amount);
+  return next;
+}
+
+/** 所在周的周一（本地零点），周一作为一周起点 */
+export function startOfWeekMonday(date: Date): Date {
+  const day = date.getDay();
+  const offset = (day + 6) % 7;
+  return addDays(date, -offset);
+}
+
+/** YYYY-MM-DD → MM/DD（用于图表坐标轴短标签） */
+export function formatMonthDay(value?: string): string {
+  const parts = value ? dateParts(value) : null;
+  if (!parts) {
+    return value ?? '';
+  }
+  return `${pad(parts[1])}/${pad(parts[2])}`;
+}

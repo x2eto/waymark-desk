@@ -25,9 +25,11 @@ import { ResourceManager } from '@/modules/resources/components/ResourceManager'
 import { QuickAddTask } from '@/modules/tasks/components/QuickAddTask';
 import { TaskRow } from '@/modules/tasks/components/TaskRow';
 import { calculateProgress } from '@/services/progress.service';
+import { isPhaseOverdue } from '@/services/time.service';
 import type { Note, Phase, Project, Resource, Task } from '@/types/entities';
 import { formatDateRange } from '@/utils/date';
 import type { ReorderDirection } from '@/database/repositories/phase.repo';
+import { cn } from '@/utils/cn';
 
 interface PhaseCardProps {
   phase: Phase;
@@ -90,6 +92,7 @@ export function PhaseCard({
   );
   const progress = useMemo(() => calculateProgress(sortedTasks), [sortedTasks]);
   const dateRange = formatDateRange(phase.startDate, phase.endDate);
+  const phaseOverdue = useMemo(() => isPhaseOverdue(phase, tasks), [phase, tasks]);
   const hasAdvancedContent =
     phase.objectives.length > 0 ||
     phase.deliverables.length > 0 ||
@@ -104,11 +107,25 @@ export function PhaseCard({
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">阶段 {index + 1}</Badge>
               <h3 className="text-base font-semibold leading-snug break-words">{phase.title}</h3>
+              {phaseOverdue && (
+                <Badge
+                  variant="outline"
+                  className="border-transparent bg-destructive/10 text-destructive"
+                >
+                  已逾期
+                </Badge>
+              )}
             </div>
             {dateRange && (
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <p
+                className={cn(
+                  'flex items-center gap-1.5 text-xs',
+                  phaseOverdue ? 'font-medium text-destructive' : 'text-muted-foreground',
+                )}
+              >
                 <CalendarDays className="size-3.5" />
                 {dateRange}
+                {phaseOverdue && '（已超过结束日期）'}
               </p>
             )}
             {phase.description && (

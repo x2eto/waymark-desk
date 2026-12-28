@@ -71,7 +71,17 @@ describe('taskFormSchema', () => {
     priority: 'medium' as const,
     description: '',
     objectives: '',
+    plannedDate: '',
   };
+
+  it('accepts valid planned dates and rejects malformed or impossible dates', () => {
+    expect(taskFormSchema.safeParse({ ...base, plannedDate: '2026-12-31' }).success).toBe(true);
+    expect(taskFormSchema.safeParse({ ...base, plannedDate: '2026-02-30' }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...base, plannedDate: '2026/12/31' }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...base, plannedDate: '2026-12-31T00:00:00Z' }).success).toBe(
+      false,
+    );
+  });
 
   it('accepts valid values and trims text fields', () => {
     const valid = taskFormSchema.safeParse({

@@ -127,7 +127,7 @@ export function AppLayout() {
                   <Menu className="size-4" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-64">
+              <SheetContent side="left" className="w-64 max-w-[82vw]">
                 <SheetHeader>
                   <SheetTitle>Waymark Desk</SheetTitle>
                 </SheetHeader>
@@ -140,7 +140,7 @@ export function AppLayout() {
           </div>
           <ThemeToggle />
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-4 sm:py-6 md:px-8">
           <Outlet />
         </main>
       </div>

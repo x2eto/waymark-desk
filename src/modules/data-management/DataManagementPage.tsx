@@ -199,13 +199,13 @@ export default function DataManagementPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">数据管理</h1>
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">数据管理</h1>
         <p className="text-sm text-muted-foreground">
           所有学习数据仅保存在当前浏览器的 IndexedDB 中，建议定期导出 JSON 备份。
         </p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -299,7 +299,7 @@ export default function DataManagementPage() {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
