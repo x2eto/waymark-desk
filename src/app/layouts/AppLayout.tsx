@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import {
+  BarChart3,
+  BookOpen,
+  Database,
+  LayoutDashboard,
+  Menu,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Sun,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Toaster } from '@/components/ui/sonner';
+import { useTheme } from '@/app/providers/ThemeProvider';
+import { useUIStore } from '@/stores/ui.store';
+import { cn } from '@/utils/cn';
+
+const NAV_ITEMS = [
+  { to: '/', label: '学习总览', icon: LayoutDashboard, end: true },
+  { to: '/roadmaps', label: '学习路线', icon: BookOpen, end: false },
+  { to: '/statistics', label: '学习统计', icon: BarChart3, end: false },
+  { to: '/data', label: '数据管理', icon: Database, end: false },
+] as const;
+
+function SidebarNav({
+  collapsed = false,
+  onNavigate,
+}: {
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}) {
+  return (
+    <nav className="flex flex-col gap-1">
+      {NAV_ITEMS.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          end={item.end}
+          onClick={onNavigate}
+          title={collapsed ? item.label : undefined}
+          className={({ isActive }) =>
+            cn(
+              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+              collapsed && 'justify-center px-2',
+              isActive
+                ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+            )
+          }
+        >
+          <item.icon className="size-4 shrink-0" />
+          <span className={cn(collapsed && 'sr-only')}>{item.label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function ThemeToggle() {
+  const { resolvedTheme, toggleTheme } = useTheme();
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={toggleTheme}
+      aria-label={resolvedTheme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
+    >
+      {resolvedTheme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+    </Button>
+  );
+}
+
+export function AppLayout() {
+  const sidebarCollapsed = useUIStore((state) => state.sidebarCollapsed);
+  const toggleSidebar = useUIStore((state) => state.toggleSidebar);
+  const { resolvedTheme } = useTheme();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  return (
+    <div className="flex min-h-screen bg-background text-foreground">
+      <aside
+        className={cn(
+          'hidden shrink-0 flex-col border-r bg-sidebar transition-[width] duration-200 md:flex',
+          sidebarCollapsed ? 'w-16' : 'w-60',
+        )}
+      >
+        <div className="flex h-14 items-center gap-2 border-b px-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
+              W
+            </div>
+            {!sidebarCollapsed && (
+              <span className="truncate text-sm font-semibold">Waymark Desk</span>
+            )}
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleSidebar}
+            aria-label={sidebarCollapsed ? '展开侧边栏' : '折叠侧边栏'}
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="size-4" />
+            ) : (
+              <PanelLeftClose className="size-4" />
+            )}
+          </Button>
+        </div>
+        <div className="flex flex-1 flex-col justify-between p-2">
+          <SidebarNav collapsed={sidebarCollapsed} />
+          <div className="flex items-center justify-end py-1">
+            <ThemeToggle />
+          </div>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 items-center justify-between border-b px-4 md:hidden">
+          <div className="flex items-center gap-2">
+            <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="打开导航菜单">
+                  <Menu className="size-4" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-64">
+                <SheetHeader>
+                  <SheetTitle>Waymark Desk</SheetTitle>
+                </SheetHeader>
+                <div className="px-4 pb-4">
+                  <SidebarNav onNavigate={() => setMobileNavOpen(false)} />
+                </div>
+              </SheetContent>
+            </Sheet>
+            <span className="text-sm font-semibold">Waymark Desk</span>
+          </div>
+          <ThemeToggle />
+        </header>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8">
+          <Outlet />
+        </main>
+      </div>
+      <Toaster theme={resolvedTheme} />
+    </div>
+  );
+}
