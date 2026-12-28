@@ -1,5 +1,5 @@
 import { db } from '@/database/db';
-import type { Phase, Roadmap, Task } from '@/types/entities';
+import type { Note, Phase, Project, Resource, Roadmap, Task } from '@/types/entities';
 import { STORAGE_KEYS } from '@/utils/storage';
 
 interface SeedPhase {
@@ -20,6 +20,9 @@ export interface SeedDataset {
   roadmap: Roadmap;
   phases: Phase[];
   tasks: Task[];
+  notes: Note[];
+  resources: Resource[];
+  projects: Project[];
 }
 
 export interface SampleImportResult {
@@ -152,7 +155,73 @@ export function buildSeedDataset(now: string = new Date().toISOString()): SeedDa
     });
   });
 
-  return { roadmap, phases, tasks };
+  const [firstPhase, secondPhase, thirdPhase] = phases;
+  const firstPhaseFirstTask = tasks.find((task) => task.phaseId === firstPhase.id);
+
+  const notes: Note[] = [
+    {
+      id: crypto.randomUUID(),
+      roadmapId,
+      phaseId: firstPhase.id,
+      title: '阶段一学习笔记：工程化配置要点',
+      content:
+        '## Vite + React 工程配置\n\n- 使用 `strict: true` 打开严格模式，提前暴露类型问题\n- 通过 `@/` 别名映射 `src/`，减少相对路径嵌套\n- Tailwind CSS v4 通过 `@tailwindcss/vite` 插件直接接入\n\n> 阶段目标：打牢工程化基础，再进入架构设计。',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: crypto.randomUUID(),
+      roadmapId,
+      phaseId: firstPhase.id,
+      taskId: firstPhaseFirstTask?.id,
+      title: 'Vite 模板初始化记录',
+      content:
+        '### 已完成\n\n1. 初始化 Vite + React + TypeScript 工程\n2. 配置路径别名与主题样式\n3. 验证 `pnpm typecheck` 与 `pnpm build` 均通过',
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+
+  const resources: Resource[] = [
+    {
+      id: crypto.randomUUID(),
+      roadmapId,
+      phaseId: firstPhase.id,
+      title: 'React 官方文档',
+      url: 'https://react.dev/learn',
+      type: 'documentation',
+    },
+    {
+      id: crypto.randomUUID(),
+      roadmapId,
+      phaseId: firstPhase.id,
+      title: 'TypeScript 手册',
+      url: 'https://www.typescriptlang.org/docs/handbook/intro.html',
+      type: 'documentation',
+    },
+    {
+      id: crypto.randomUUID(),
+      roadmapId,
+      phaseId: secondPhase.id,
+      title: 'Dexie.js 文档',
+      url: 'https://dexie.org/docs/',
+      type: 'documentation',
+    },
+  ];
+
+  const projects: Project[] = [
+    {
+      id: crypto.randomUUID(),
+      roadmapId,
+      phaseId: thirdPhase.id,
+      title: 'Waymark Desk 学习管理台',
+      url: 'https://github.com/x2eto/waymark-desk',
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+
+  return { roadmap, phases, tasks, notes, resources, projects };
 }
 
 /**
@@ -167,23 +236,37 @@ export async function seedInitialData(): Promise<void> {
     return;
   }
 
-  const { roadmap, phases, tasks } = buildSeedDataset();
-  await db.transaction('rw', [db.roadmaps, db.phases, db.tasks], async () => {
-    await db.roadmaps.add(roadmap);
-    await db.phases.bulkAdd(phases);
-    await db.tasks.bulkAdd(tasks);
-  });
+  const { roadmap, phases, tasks, notes, resources, projects } = buildSeedDataset();
+  await db.transaction(
+    'rw',
+    [db.roadmaps, db.phases, db.tasks, db.notes, db.resources, db.projects],
+    async () => {
+      await db.roadmaps.add(roadmap);
+      await db.phases.bulkAdd(phases);
+      await db.tasks.bulkAdd(tasks);
+      await db.notes.bulkAdd(notes);
+      await db.resources.bulkAdd(resources);
+      await db.projects.bulkAdd(projects);
+    },
+  );
 
   localStorage.setItem(STORAGE_KEYS.seedInitialized, 'true');
 }
 
 /** 手动重新导入示例路线：作为一条新路线追加，不影响现有数据 */
 export async function importSampleRoadmap(): Promise<SampleImportResult> {
-  const { roadmap, phases, tasks } = buildSeedDataset();
-  await db.transaction('rw', [db.roadmaps, db.phases, db.tasks], async () => {
-    await db.roadmaps.add(roadmap);
-    await db.phases.bulkAdd(phases);
-    await db.tasks.bulkAdd(tasks);
-  });
+  const { roadmap, phases, tasks, notes, resources, projects } = buildSeedDataset();
+  await db.transaction(
+    'rw',
+    [db.roadmaps, db.phases, db.tasks, db.notes, db.resources, db.projects],
+    async () => {
+      await db.roadmaps.add(roadmap);
+      await db.phases.bulkAdd(phases);
+      await db.tasks.bulkAdd(tasks);
+      await db.notes.bulkAdd(notes);
+      await db.resources.bulkAdd(resources);
+      await db.projects.bulkAdd(projects);
+    },
+  );
   return { roadmap, phaseCount: phases.length, taskCount: tasks.length };
 }

@@ -19,10 +19,13 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { Progress } from '@/components/ui/progress';
+import { NoteManager } from '@/modules/notes/components/NoteManager';
+import { ProjectManager } from '@/modules/projects/components/ProjectManager';
+import { ResourceManager } from '@/modules/resources/components/ResourceManager';
 import { QuickAddTask } from '@/modules/tasks/components/QuickAddTask';
 import { TaskRow } from '@/modules/tasks/components/TaskRow';
 import { calculateProgress } from '@/services/progress.service';
-import type { Phase, Task } from '@/types/entities';
+import type { Note, Phase, Project, Resource, Task } from '@/types/entities';
 import { formatDateRange } from '@/utils/date';
 import type { ReorderDirection } from '@/database/repositories/phase.repo';
 
@@ -31,6 +34,9 @@ interface PhaseCardProps {
   index: number;
   total: number;
   tasks: Task[];
+  notes: Note[];
+  resources: Resource[];
+  projects: Project[];
   onEdit: (phase: Phase) => void;
   onDelete: (phase: Phase) => void;
   onMove: (phase: Phase, direction: ReorderDirection) => void;
@@ -71,6 +77,9 @@ export function PhaseCard({
   index,
   total,
   tasks,
+  notes,
+  resources,
+  projects,
   onEdit,
   onDelete,
   onMove,
@@ -85,6 +94,7 @@ export function PhaseCard({
     phase.objectives.length > 0 ||
     phase.deliverables.length > 0 ||
     phase.acceptanceCriteria.length > 0;
+  const phaseScope = { roadmapId: phase.roadmapId, phaseId: phase.id };
 
   return (
     <Card>
@@ -173,10 +183,10 @@ export function PhaseCard({
               className="group -ml-2 h-7 px-2 text-muted-foreground"
             >
               <ChevronDown className="transition-transform group-data-[state=open]:rotate-180" />
-              目标、交付物与验收标准
+              目标、笔记、资料与成果
             </Button>
           </CollapsibleTrigger>
-          <CollapsibleContent className="pt-3">
+          <CollapsibleContent className="space-y-4 pt-3">
             {hasAdvancedContent ? (
               <div className="grid gap-4 rounded-lg border bg-muted/30 p-3 sm:grid-cols-3">
                 <InfoList icon={Target} title="阶段目标" items={phase.objectives} />
@@ -192,6 +202,12 @@ export function PhaseCard({
                 暂未填写阶段目标、交付物或验收标准。
               </p>
             )}
+
+            <div className="space-y-4 border-t pt-4">
+              <NoteManager scope={phaseScope} notes={notes} />
+              <ResourceManager scope={phaseScope} resources={resources} />
+              <ProjectManager scope={phaseScope} projects={projects} />
+            </div>
           </CollapsibleContent>
         </Collapsible>
 

@@ -226,9 +226,9 @@ describe('backup.repo clearAllData and sample import', () => {
       roadmaps: 2,
       phases: 6,
       tasks: 18,
-      notes: 0,
-      resources: 0,
-      projects: 0,
+      notes: 4,
+      resources: 6,
+      projects: 2,
     });
   });
 });

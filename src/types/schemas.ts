@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { isProjectImageValue } from '@/utils/image';
+import { normalizeExternalUrl } from '@/utils/url';
 
 export const roadmapStatusSchema = z.enum(['active', 'completed', 'archived']);
 export const taskStatusSchema = z.enum(['todo', 'doing', 'done', 'skipped']);
@@ -167,3 +169,53 @@ export const taskFormSchema = z.object({
 });
 
 export type TaskFormValues = z.infer<typeof taskFormSchema>;
+
+/** 笔记表单（Markdown 原文） */
+export const noteFormSchema = z.object({
+  title: z.string().trim().min(1, '请输入笔记标题').max(100, '笔记标题不能超过 100 个字符'),
+  content: z.string().max(50000, '笔记内容不能超过 50000 个字符'),
+});
+
+export type NoteFormValues = z.infer<typeof noteFormSchema>;
+
+/** 参考资料表单：链接自动补全协议并仅接受 http(s) */
+export const resourceFormSchema = z.object({
+  title: z.string().trim().min(1, '请输入资料名称').max(100, '资料名称不能超过 100 个字符'),
+  url: z
+    .string()
+    .trim()
+    .min(1, '请输入资料链接')
+    .refine((value) => normalizeExternalUrl(value) !== null, {
+      message: '请输入有效的 http(s) 链接',
+    })
+    .transform((value) => normalizeExternalUrl(value) ?? value),
+  type: resourceTypeSchema,
+});
+
+export type ResourceFormValues = z.infer<typeof resourceFormSchema>;
+
+/** 项目成果表单：图片可为外链或压缩后的 Data URL，链接可留空 */
+export const projectFormSchema = z
+  .object({
+    title: z.string().trim().min(1, '请输入成果名称').max(100, '成果名称不能超过 100 个字符'),
+    image: z.string().trim(),
+    url: z.string().trim(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.image && !isProjectImageValue(value.image)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['image'],
+        message: '图片需为 http(s) 链接，或通过上传压缩后的本地图片（≤ 200KB）',
+      });
+    }
+    if (value.url && normalizeExternalUrl(value.url) === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['url'],
+        message: '请输入有效的 http(s) 链接',
+      });
+    }
+  });
+
+export type ProjectFormValues = z.infer<typeof projectFormSchema>;

@@ -1,4 +1,9 @@
-import type { RoadmapStatus, TaskPriority, TaskStatus } from '@/types/entities';
+import type {
+  ResourceType,
+  RoadmapStatus,
+  TaskPriority,
+  TaskStatus,
+} from '@/types/entities';
 
 export const ROADMAP_STATUS_LABELS: Record<RoadmapStatus, string> = {
   active: '进行中',
@@ -30,6 +35,20 @@ export const TASK_STATUS_OPTIONS: ReadonlyArray<{ value: TaskStatus; label: stri
   { value: 'doing', label: TASK_STATUS_LABELS.doing },
   { value: 'done', label: TASK_STATUS_LABELS.done },
   { value: 'skipped', label: TASK_STATUS_LABELS.skipped },
+];
+
+export const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {
+  documentation: '文档',
+  tutorial: '教程',
+  github: 'GitHub',
+  other: '其他',
+};
+
+export const RESOURCE_TYPE_OPTIONS: ReadonlyArray<{ value: ResourceType; label: string }> = [
+  { value: 'documentation', label: RESOURCE_TYPE_LABELS.documentation },
+  { value: 'tutorial', label: RESOURCE_TYPE_LABELS.tutorial },
+  { value: 'github', label: RESOURCE_TYPE_LABELS.github },
+  { value: 'other', label: RESOURCE_TYPE_LABELS.other },
 ];
 
 export const TASK_PRIORITY_OPTIONS: ReadonlyArray<{ value: TaskPriority; label: string }> = [

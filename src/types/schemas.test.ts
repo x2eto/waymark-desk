@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { phaseFormSchema, roadmapFormSchema, taskFormSchema } from '@/types/schemas';
+import {
+  noteFormSchema,
+  phaseFormSchema,
+  projectFormSchema,
+  resourceFormSchema,
+  roadmapFormSchema,
+  taskFormSchema,
+} from '@/types/schemas';
+import { MAX_PROJECT_IMAGE_DATA_URL_LENGTH } from '@/utils/image';
 
 describe('roadmapFormSchema', () => {
   const base = {
@@ -86,5 +94,95 @@ describe('taskFormSchema', () => {
   it('rejects invalid status or priority', () => {
     expect(taskFormSchema.safeParse({ ...base, status: 'unknown' }).success).toBe(false);
     expect(taskFormSchema.safeParse({ ...base, priority: 'urgent' }).success).toBe(false);
+  });
+});
+
+describe('noteFormSchema', () => {
+  it('accepts title with markdown content and trims title', () => {
+    const result = noteFormSchema.safeParse({ title: '  笔记一  ', content: '# 标题\n\n正文' });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.title).toBe('笔记一');
+      expect(result.data.content).toBe('# 标题\n\n正文');
+    }
+  });
+
+  it('rejects empty title and overly long content', () => {
+    expect(noteFormSchema.safeParse({ title: '   ', content: '' }).success).toBe(false);
+    expect(noteFormSchema.safeParse({ title: '笔记', content: 'a'.repeat(50001) }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe('resourceFormSchema', () => {
+  it('trims title and normalizes URL without scheme', () => {
+    const result = resourceFormSchema.safeParse({
+      title: '  React 文档  ',
+      url: 'react.dev/learn',
+      type: 'documentation',
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.title).toBe('React 文档');
+      expect(result.data.url).toBe('https://react.dev/learn');
+    }
+  });
+
+  it('rejects unsafe or invalid URLs and unknown types', () => {
+    expect(
+      resourceFormSchema.safeParse({ title: 'x', url: 'javascript:alert(1)', type: 'other' })
+        .success,
+    ).toBe(false);
+    expect(
+      resourceFormSchema.safeParse({ title: 'x', url: 'not a url', type: 'other' }).success,
+    ).toBe(false);
+    expect(resourceFormSchema.safeParse({ title: '', url: 'https://a.com', type: 'other' }).success).toBe(
+      false,
+    );
+    expect(
+      resourceFormSchema.safeParse({ title: 'x', url: 'https://a.com', type: 'video' }).success,
+    ).toBe(false);
+  });
+});
+
+describe('projectFormSchema', () => {
+  const base = { title: '学习管理台', image: '', url: '' };
+
+  it('allows empty image and url', () => {
+    const result = projectFormSchema.safeParse({ ...base, title: '  学习管理台  ' });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.title).toBe('学习管理台');
+    }
+  });
+
+  it('accepts http(s) image/url and bounded data URL images', () => {
+    expect(
+      projectFormSchema.safeParse({
+        ...base,
+        image: 'https://example.com/cover.png',
+        url: 'github.com/x2eto/waymark-desk',
+      }).success,
+    ).toBe(true);
+    expect(
+      projectFormSchema.safeParse({
+        ...base,
+        image: 'data:image/webp;base64,AAAA',
+      }).success,
+    ).toBe(true);
+  });
+
+  it('rejects unsafe links, invalid images and oversized data URLs', () => {
+    expect(
+      projectFormSchema.safeParse({ ...base, url: 'javascript:alert(1)' }).success,
+    ).toBe(false);
+    expect(projectFormSchema.safeParse({ ...base, image: 'not an image' }).success).toBe(false);
+    expect(
+      projectFormSchema.safeParse({
+        ...base,
+        image: `data:image/png;base64,${'A'.repeat(MAX_PROJECT_IMAGE_DATA_URL_LENGTH)}`,
+      }).success,
+    ).toBe(false);
   });
 });

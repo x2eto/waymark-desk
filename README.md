@@ -22,9 +22,9 @@
 
 ### M2（P1 体验增强）
 
-- Markdown 学习笔记（关联阶段 / 任务）
-- 参考资料链接管理
-- 项目成果卡片（名称、图片、链接）
+- [x] Markdown 学习笔记（关联阶段 / 任务，`@uiw/react-md-editor` 中文工具栏 + 明暗主题）
+- [x] 参考资料链接管理（文档 / 教程 / GitHub / 其他，自动补全协议与外链跳转）
+- [x] 项目成果卡片（名称、图片、链接，本地图片自动压缩至最长边 ≤ 800px 且 ≤ 200KB）
 - 计划日期与逾期统计
 - ECharts 学习趋势与多路线对比图表
 - Playwright E2E 测试
@@ -42,6 +42,7 @@
 | 本地持久化 | Dexie.js + IndexedDB + dexie-react-hooks |
 | UI 状态管理 | Zustand（仅存纯内存 UI 状态） |
 | 表单与校验 | React Hook Form + Zod |
+| Markdown 编辑 | @uiw/react-md-editor（中文工具栏，跟随明暗主题） |
 | 测试 | Vitest（M2 引入 Playwright E2E） |
 
 ## 快速开始
@@ -63,6 +64,9 @@ src/
 ├── modules/                # 业务模块页面与组件
 │   ├── dashboard/
 │   ├── roadmaps/
+│   ├── notes/              # Markdown 笔记与编辑器
+│   ├── resources/          # 参考资料管理
+│   ├── projects/           # 项目成果卡片
 │   ├── statistics/
 │   └── data-management/
 ├── components/ui/          # shadcn/ui 基础组件
@@ -91,4 +95,5 @@ src/
 - [x] M1 Week 1：工程基建、UI 组件底座、路由与布局、主题切换、数据模型、Dexie 与 Repository、Seed 示例数据、进度计算服务与单测
 - [x] M1 Week 2：Hooks 封装、Dashboard、路线与阶段管理
 - [x] M1 Week 3：任务交互、全局 TaskSheet、数据导入导出与 AI 辅助
-- [ ] M2 Week 4–6：知识沉淀、项目成果、时间与图表、E2E 测试
+- [x] M2 Week 4：Markdown 学习笔记、参考资料管理与项目成果卡片
+- [ ] M2 Week 5–6：时间管理与 ECharts 统计图表、E2E 测试

@@ -33,10 +33,30 @@ import { formatDateRange } from '@/utils/date';
 import { ROADMAP_STATUS_LABELS, ROADMAP_STATUS_OPTIONS } from '@/utils/labels';
 import { emptyToUndefined, splitLines } from '@/utils/text';
 
+/** 将带有 phaseId 且未归属具体任务的条目按阶段分组 */
+function groupPhaseScoped<T extends { phaseId?: string; taskId?: string }>(
+  items: T[],
+): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const item of items) {
+    if (!item.phaseId || item.taskId) {
+      continue;
+    }
+    const list = map.get(item.phaseId);
+    if (list) {
+      list.push(item);
+    } else {
+      map.set(item.phaseId, [item]);
+    }
+  }
+  return map;
+}
+
 export default function RoadmapDetailPage() {
   const { roadmapId = '' } = useParams<{ roadmapId: string }>();
   const navigate = useNavigate();
-  const { roadmap, phases, tasks, isLoading, notFound } = useRoadmapDetail(roadmapId);
+  const { roadmap, phases, tasks, notes, resources, projects, isLoading, notFound } =
+    useRoadmapDetail(roadmapId);
 
   const [roadmapDialogOpen, setRoadmapDialogOpen] = useState(false);
   const [phaseDialogOpen, setPhaseDialogOpen] = useState(false);
@@ -58,6 +78,20 @@ export default function RoadmapDetailPage() {
     }
     return map;
   }, [tasks]);
+
+  // 阶段卡片内只展示直接挂在阶段上的笔记 / 资料 / 成果，任务级内容在任务抽屉中管理
+  const notesByPhase = useMemo(
+    () => groupPhaseScoped(notes),
+    [notes],
+  );
+  const resourcesByPhase = useMemo(
+    () => groupPhaseScoped(resources),
+    [resources],
+  );
+  const projectsByPhase = useMemo(
+    () => groupPhaseScoped(projects),
+    [projects],
+  );
 
   if (isLoading) {
     return (
@@ -305,6 +339,9 @@ export default function RoadmapDetailPage() {
                 index={index}
                 total={phases.length}
                 tasks={tasksByPhase.get(phase.id) ?? []}
+                notes={notesByPhase.get(phase.id) ?? []}
+                resources={resourcesByPhase.get(phase.id) ?? []}
+                projects={projectsByPhase.get(phase.id) ?? []}
                 onEdit={openEditPhase}
                 onDelete={setDeletePhaseTarget}
                 onMove={(target, direction) => void handleMovePhase(target, direction)}
