@@ -1,21 +1,252 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  Clock,
+  ListChecks,
+  Route as RouteIcon,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { EmptyState } from '@/components/common/EmptyState';
+import { PriorityBadge } from '@/components/common/PriorityBadge';
+import { TaskStatusBadge } from '@/components/common/StatusBadge';
+import { ActiveRoadmapCard } from '@/modules/dashboard/components/ActiveRoadmapCard';
+import { BackupReminderBanner } from '@/modules/dashboard/components/BackupReminderBanner';
+import { StatCard } from '@/modules/dashboard/components/StatCard';
+import { useDashboardStats, type DashboardTaskItem } from '@/hooks/useDashboardStats';
+import { updateTaskStatus } from '@/database/repositories/task.repo';
+import { formatDate } from '@/utils/date';
 
 export default function DashboardPage() {
+  const {
+    isLoading,
+    activeRoadmaps,
+    overall,
+    activeCount,
+    totalCount,
+    upcomingTasks,
+    recentCompleted,
+  } = useDashboardStats();
+  const [completingId, setCompletingId] = useState<string | null>(null);
+
+  async function handleCompleteTask(item: DashboardTaskItem) {
+    setCompletingId(item.task.id);
+    try {
+      await updateTaskStatus(item.task.id, 'done');
+      toast.success(`已完成「${item.task.title}」，进度已更新`);
+    } catch (error) {
+      console.error(error);
+      toast.error('打卡失败，请重试');
+    } finally {
+      setCompletingId(null);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">学习总览</h1>
         <p className="text-sm text-muted-foreground">查看当前学习路线、近期任务与整体进度。</p>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>工程底座已就绪</CardTitle>
-          <CardDescription>数据层与示例路线已完成初始化，总览指标将在后续迭代中接入。</CardDescription>
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">
-          下一步将实现活跃路线进度、近期任务打卡与最近完成列表。
-        </CardContent>
-      </Card>
+
+      <BackupReminderBanner />
+
+      {isLoading ? (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((placeholder) => (
+              <div
+                key={placeholder}
+                className="h-28 animate-pulse rounded-xl border bg-muted/40"
+              />
+            ))}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {[0, 1].map((placeholder) => (
+              <div
+                key={placeholder}
+                className="h-44 animate-pulse rounded-xl border bg-muted/40"
+              />
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              icon={RouteIcon}
+              label="活跃路线"
+              value={activeCount}
+              hint={`共 ${totalCount} 条路线（含已完成与归档）`}
+            />
+            <StatCard
+              icon={ListChecks}
+              label="有效任务"
+              value={overall.effectiveCount}
+              hint="不含已跳过任务"
+            />
+            <StatCard
+              icon={CheckCircle2}
+              label="已完成任务"
+              value={overall.doneCount}
+              hint={`进行中 ${overall.doingCount} 个 · 待开始 ${overall.todoCount} 个`}
+            />
+            <StatCard
+              icon={Check}
+              label="总体完成率"
+              value={`${overall.percentage}%`}
+              hint={overall.effectiveCount === 0 ? '暂无有效任务' : '按有效任务自动计算'}
+              footer={<Progress value={overall.percentage} className="mt-2 h-1.5" />}
+            />
+          </div>
+
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold tracking-tight">活跃路线</h2>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/roadmaps">
+                  查看全部
+                  <ArrowRight data-icon="inline-end" />
+                </Link>
+              </Button>
+            </div>
+            {activeRoadmaps.length === 0 ? (
+              <EmptyState
+                icon={RouteIcon}
+                title="暂无进行中的路线"
+                description="新建一条学习路线，或把已归档的路线恢复为进行中，开始你的学习计划。"
+                action={
+                  <Button asChild>
+                    <Link to="/roadmaps">前往学习路线</Link>
+                  </Button>
+                }
+              />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {activeRoadmaps.map((summary) => (
+                  <ActiveRoadmapCard key={summary.roadmap.id} summary={summary} />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <div className="grid gap-4 lg:grid-cols-5">
+            <Card className="lg:col-span-3">
+              <CardHeader>
+                <CardTitle>近期任务</CardTitle>
+                <CardDescription>
+                  优先展示进行中、高优先级与临近计划日期的任务，勾选即可打卡。
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {upcomingTasks.length === 0 ? (
+                  <p className="rounded-lg border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
+                    当前没有待办任务，去路线里添加新的学习任务吧。
+                  </p>
+                ) : (
+                  <ul className="divide-y rounded-lg border">
+                    {upcomingTasks.map((item) => {
+                      const isCompleting = completingId === item.task.id;
+                      return (
+                        <li key={item.task.id} className="flex items-start gap-3 px-3 py-3">
+                          <button
+                            type="button"
+                            aria-label={`标记「${item.task.title}」为已完成`}
+                            title="完成打卡"
+                            disabled={isCompleting}
+                            onClick={() => void handleCompleteTask(item)}
+                            className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border text-transparent transition-colors hover:border-emerald-500 hover:text-emerald-500 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
+                          >
+                            <Check className="size-3" />
+                          </button>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Link
+                                to={`/roadmaps/${item.task.roadmapId}`}
+                                className="text-sm font-medium break-words hover:underline"
+                              >
+                                {item.task.title}
+                              </Link>
+                              <PriorityBadge priority={item.task.priority} short />
+                              {item.task.status === 'doing' && <TaskStatusBadge status="doing" />}
+                            </div>
+                            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                              <span>{item.roadmapTitle}</span>
+                              <span>·</span>
+                              <span>{item.phaseTitle}</span>
+                              {item.task.plannedDate && (
+                                <>
+                                  <span>·</span>
+                                  <span className="inline-flex items-center gap-1">
+                                    <CalendarDays className="size-3" />
+                                    {formatDate(item.task.plannedDate)}
+                                  </span>
+                                </>
+                              )}
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle>最近完成</CardTitle>
+                <CardDescription>最近打卡完成的 5 条学习任务。</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {recentCompleted.length === 0 ? (
+                  <p className="rounded-lg border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
+                    还没有完成的任务，从近期任务开始第一次打卡吧。
+                  </p>
+                ) : (
+                  <ul className="divide-y rounded-lg border">
+                    {recentCompleted.map((item) => (
+                      <li key={item.task.id} className="flex items-start gap-2.5 px-3 py-2.5">
+                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            to={`/roadmaps/${item.task.roadmapId}`}
+                            className="text-sm break-words hover:underline"
+                          >
+                            {item.task.title}
+                          </Link>
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {item.roadmapTitle} · {item.phaseTitle}
+                          </p>
+                        </div>
+                        <span
+                          className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
+                          title={item.task.completedAt}
+                        >
+                          <Clock className="size-3" />
+                          {formatDate(item.task.completedAt)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -122,3 +122,37 @@ export const fullBackupSchema = z.object({
 });
 
 export type FullBackupPayload = z.infer<typeof fullBackupSchema>;
+
+/** 路线表单（新建 / 编辑弹窗） */
+export const roadmapFormSchema = z
+  .object({
+    title: z.string().trim().min(1, '请输入路线名称').max(80, '路线名称不能超过 80 个字符'),
+    description: z.string().trim().max(500, '路线简介不能超过 500 个字符'),
+    status: roadmapStatusSchema,
+    startDate: z.string(),
+    targetDate: z.string(),
+  })
+  .refine((value) => !value.startDate || !value.targetDate || value.targetDate >= value.startDate, {
+    message: '目标日期不能早于开始日期',
+    path: ['targetDate'],
+  });
+
+export type RoadmapFormValues = z.infer<typeof roadmapFormSchema>;
+
+/** 阶段表单（新建 / 编辑弹窗）；数组字段以“每行一条”的文本编辑 */
+export const phaseFormSchema = z
+  .object({
+    title: z.string().trim().min(1, '请输入阶段名称').max(100, '阶段名称不能超过 100 个字符'),
+    description: z.string().trim().max(500, '阶段说明不能超过 500 个字符'),
+    startDate: z.string(),
+    endDate: z.string(),
+    objectivesText: z.string(),
+    deliverablesText: z.string(),
+    acceptanceCriteriaText: z.string(),
+  })
+  .refine((value) => !value.startDate || !value.endDate || value.endDate >= value.startDate, {
+    message: '结束日期不能早于开始日期',
+    path: ['endDate'],
+  });
+
+export type PhaseFormValues = z.infer<typeof phaseFormSchema>;

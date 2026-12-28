@@ -25,6 +25,10 @@ export async function listTasksByRoadmap(roadmapId: string): Promise<Task[]> {
   return db.tasks.where('roadmapId').equals(roadmapId).toArray();
 }
 
+export async function listAllTasks(): Promise<Task[]> {
+  return db.tasks.toArray();
+}
+
 export async function getTask(id: string): Promise<Task | undefined> {
   return db.tasks.get(id);
 }

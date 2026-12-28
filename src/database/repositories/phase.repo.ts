@@ -22,6 +22,10 @@ export async function listPhasesByRoadmap(roadmapId: string): Promise<Phase[]> {
   return db.phases.where('roadmapId').equals(roadmapId).sortBy('sortOrder');
 }
 
+export async function listAllPhases(): Promise<Phase[]> {
+  return db.phases.toArray();
+}
+
 export async function getPhase(id: string): Promise<Phase | undefined> {
   return db.phases.get(id);
 }

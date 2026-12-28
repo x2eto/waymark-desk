@@ -1,0 +1,93 @@
+# Waymark Desk
+
+面向开发者与技术学习者的个人学习路线管理平台。采用本地优先（Local-First）架构，单用户、纯前端 SPA，无需账号与后端服务，学习数据保存在浏览器 IndexedDB 中。
+
+围绕「路线规划 → 阶段拆解 → 任务打卡 → 自动统计 → 笔记与成果沉淀」打通个人学习闭环，帮助你清晰回答三个问题：
+
+- 我正在学习什么？
+- 我目前完成了多少？
+- 接下来应该做什么？
+
+## 功能规划
+
+### M1（P0 核心闭环）
+
+- **学习总览 Dashboard**：活跃路线数、总有效任务数、已完成任务数、总体完成率、近期任务打卡、最近完成、备份提醒。
+- **学习路线管理**：多路线 CRUD、状态管理（进行中 / 已完成 / 归档）。
+- **阶段管理**：阶段 CRUD、目标 / 交付物 / 验收标准、上下移排序、阶段进度。
+- **任务管理**：回车快速创建任务、4 种状态切换、优先级、上下移排序、全局任务详情抽屉。
+- **自动进度统计**：阶段与路线完成率由任务状态自动计算，排除 skipped 任务，不提供手动修改。
+- **冷启动辅助**：首次访问预置示例路线、AI Prompt 模板复制、树形 JSON 快捷导入。
+- **数据管理**：全量 JSON 导出 / 校验导入、清空重置、示例重置。
+
+### M2（P1 体验增强）
+
+- Markdown 学习笔记（关联阶段 / 任务）
+- 参考资料链接管理
+- 项目成果卡片（名称、图片、链接）
+- 计划日期与逾期统计
+- ECharts 学习趋势与多路线对比图表
+- Playwright E2E 测试
+
+暂不开发（P2）：账号登录、云端同步、多人协作、AI 自动生成路线、消息推送、插件市场等。
+
+## 技术栈
+
+| 类别 | 技术 |
+|---|---|
+| 框架与语言 | React 19 + TypeScript（strict） |
+| 构建工具 | Vite |
+| 样式与 UI | Tailwind CSS v4 + shadcn/ui + lucide-react |
+| 路由 | React Router |
+| 本地持久化 | Dexie.js + IndexedDB + dexie-react-hooks |
+| UI 状态管理 | Zustand（仅存纯内存 UI 状态） |
+| 表单与校验 | React Hook Form + Zod |
+| 测试 | Vitest（M2 引入 Playwright E2E） |
+
+## 快速开始
+
+```bash
+pnpm install      # 安装依赖
+pnpm dev          # 启动开发服务器
+pnpm build        # 生产构建（含类型检查）
+pnpm typecheck    # TypeScript 严格检查
+pnpm test         # 运行 Vitest 单元测试
+```
+
+## 项目结构
+
+```text
+src/
+├── app/                    # 路由、全局 Provider、AppLayout
+├── modules/                # 业务模块页面与组件
+│   ├── dashboard/
+│   ├── roadmaps/
+│   ├── statistics/
+│   └── data-management/
+├── components/ui/          # shadcn/ui 基础组件
+├── database/
+│   ├── db.ts               # Dexie 数据库与索引
+│   ├── seed.ts             # 首次启动示例数据
+│   └── repositories/       # 数据访问层（CRUD / 级联删除 / 排序）
+├── services/               # 纯 TypeScript 业务逻辑（进度计算、导入导出）
+├── stores/                 # Zustand（仅 UI 状态）
+├── types/                  # 实体接口与 Zod Schema
+├── hooks/                  # useLiveQuery 封装
+└── utils/                  # 通用工具函数
+```
+
+## 架构约定
+
+- **单一数据源**：业务数据只存于 IndexedDB，通过 `useLiveQuery` 响应式读取，禁止镜像到 Zustand。
+- **写入统一走 Repository**：`src/database/repositories/*.repo.ts` 是唯一直接操作 `db` 的层。
+- **级联删除事务化**：删除 Roadmap / Phase / Task 均在 Dexie 事务内清理关联的 Note、Resource、Project。
+- **纯函数服务**：`progress.service.ts` 与 `import-export.service.ts` 不依赖 React 或 DOM，便于单元测试。
+- **进度规则**：有效任务排除 skipped；有效任务数为 0 时完成率返回 0。
+- **任务完成时间**：状态切换为 done 时自动写入 `completedAt`，离开 done 时清空。
+
+## 当前状态
+
+- [x] M1 Week 1：工程基建、UI 组件底座、路由与布局、主题切换、数据模型、Dexie 与 Repository、Seed 示例数据、进度计算服务与单测
+- [x] M1 Week 2：Hooks 封装、Dashboard、路线与阶段管理
+- [ ] M1 Week 3：任务交互、全局 TaskSheet、数据导入导出与 AI 辅助
+- [ ] M2 Week 4–6：知识沉淀、项目成果、时间与图表、E2E 测试
