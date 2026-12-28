@@ -27,6 +27,7 @@ import { BackupReminderBanner } from '@/modules/dashboard/components/BackupRemin
 import { StatCard } from '@/modules/dashboard/components/StatCard';
 import { useDashboardStats, type DashboardTaskItem } from '@/hooks/useDashboardStats';
 import { updateTaskStatus } from '@/database/repositories/task.repo';
+import { useUIStore } from '@/stores/ui.store';
 import { formatDate } from '@/utils/date';
 
 export default function DashboardPage() {
@@ -40,6 +41,7 @@ export default function DashboardPage() {
     recentCompleted,
   } = useDashboardStats();
   const [completingId, setCompletingId] = useState<string | null>(null);
+  const openTaskSheet = useUIStore((state) => state.openTaskSheet);
 
   async function handleCompleteTask(item: DashboardTaskItem) {
     setCompletingId(item.task.id);
@@ -173,12 +175,14 @@ export default function DashboardPage() {
                           </button>
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <Link
-                                to={`/roadmaps/${item.task.roadmapId}`}
-                                className="text-sm font-medium break-words hover:underline"
+                              <button
+                                type="button"
+                                onClick={() => openTaskSheet(item.task.id)}
+                                title="打开任务详情"
+                                className="text-left text-sm font-medium break-words hover:underline focus-visible:underline focus-visible:outline-none"
                               >
                                 {item.task.title}
-                              </Link>
+                              </button>
                               <PriorityBadge priority={item.task.priority} short />
                               {item.task.status === 'doing' && <TaskStatusBadge status="doing" />}
                             </div>
@@ -221,12 +225,14 @@ export default function DashboardPage() {
                       <li key={item.task.id} className="flex items-start gap-2.5 px-3 py-2.5">
                         <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />
                         <div className="min-w-0 flex-1">
-                          <Link
-                            to={`/roadmaps/${item.task.roadmapId}`}
-                            className="text-sm break-words hover:underline"
+                          <button
+                            type="button"
+                            onClick={() => openTaskSheet(item.task.id)}
+                            title="打开任务详情"
+                            className="text-left text-sm break-words hover:underline focus-visible:underline focus-visible:outline-none"
                           >
                             {item.task.title}
-                          </Link>
+                          </button>
                           <p className="mt-0.5 truncate text-xs text-muted-foreground">
                             {item.roadmapTitle} · {item.phaseTitle}
                           </p>

@@ -85,14 +85,14 @@ export type TaskInput = z.infer<typeof taskSchema>;
 
 /** AI 树形生成格式：无需 id、时间戳与外键 */
 export const aiTaskSchema = z.object({
-  title: z.string().min(1),
+  title: z.string().trim().min(1, '任务标题不能为空'),
   description: z.string().optional(),
   objectives: z.string().optional(),
   priority: taskPrioritySchema.default('medium'),
 });
 
 export const aiPhaseSchema = z.object({
-  title: z.string().min(1),
+  title: z.string().trim().min(1, '阶段标题不能为空'),
   description: z.string().optional(),
   objectives: z.array(z.string()).default([]),
   deliverables: z.array(z.string()).default([]),
@@ -101,9 +101,9 @@ export const aiPhaseSchema = z.object({
 });
 
 export const aiRoadmapImportSchema = z.object({
-  title: z.string().min(1),
+  title: z.string().trim().min(1, '路线标题不能为空'),
   description: z.string().optional(),
-  phases: z.array(aiPhaseSchema).min(1),
+  phases: z.array(aiPhaseSchema).min(1, '至少需要包含 1 个学习阶段'),
 });
 
 export type AiRoadmapImport = z.infer<typeof aiRoadmapImportSchema>;
@@ -156,3 +156,14 @@ export const phaseFormSchema = z
   });
 
 export type PhaseFormValues = z.infer<typeof phaseFormSchema>;
+
+/** 任务抽屉表单（TaskSheet 基础信息编辑） */
+export const taskFormSchema = z.object({
+  title: z.string().trim().min(1, '请输入任务标题').max(120, '任务标题不能超过 120 个字符'),
+  status: taskStatusSchema,
+  priority: taskPrioritySchema,
+  description: z.string().trim().max(1000, '任务描述不能超过 1000 个字符'),
+  objectives: z.string().trim().max(1000, '学习目标不能超过 1000 个字符'),
+});
+
+export type TaskFormValues = z.infer<typeof taskFormSchema>;

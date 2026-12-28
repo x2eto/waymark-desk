@@ -3,11 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   CalendarDays,
-  CheckCircle2,
   ChevronDown,
-  Circle,
-  CircleDot,
-  CircleSlash,
   ClipboardCheck,
   Package,
   Pencil,
@@ -23,11 +19,10 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { Progress } from '@/components/ui/progress';
-import { PriorityBadge } from '@/components/common/PriorityBadge';
-import { TaskStatusBadge } from '@/components/common/StatusBadge';
+import { QuickAddTask } from '@/modules/tasks/components/QuickAddTask';
+import { TaskRow } from '@/modules/tasks/components/TaskRow';
 import { calculateProgress } from '@/services/progress.service';
-import type { Phase, Task, TaskStatus } from '@/types/entities';
-import { cn } from '@/utils/cn';
+import type { Phase, Task } from '@/types/entities';
 import { formatDateRange } from '@/utils/date';
 import type { ReorderDirection } from '@/database/repositories/phase.repo';
 
@@ -40,20 +35,6 @@ interface PhaseCardProps {
   onDelete: (phase: Phase) => void;
   onMove: (phase: Phase, direction: ReorderDirection) => void;
 }
-
-const TASK_STATUS_ICON: Record<TaskStatus, typeof Circle> = {
-  todo: Circle,
-  doing: CircleDot,
-  done: CheckCircle2,
-  skipped: CircleSlash,
-};
-
-const TASK_STATUS_ICON_CLASS: Record<TaskStatus, string> = {
-  todo: 'text-muted-foreground',
-  doing: 'text-blue-500',
-  done: 'text-emerald-500',
-  skipped: 'text-muted-foreground',
-};
 
 function InfoList({
   icon: Icon,
@@ -222,44 +203,26 @@ export function PhaseCard({
             </span>
           </div>
           {sortedTasks.length === 0 ? (
-            <p className="px-3 py-4 text-sm text-muted-foreground">本阶段暂无任务。</p>
+            <p className="px-3 py-4 text-sm text-muted-foreground">
+              本阶段暂无任务，在下方输入标题并按 Enter 即可创建。
+            </p>
           ) : (
             <ul className="divide-y">
-              {sortedTasks.map((task) => {
-                const StatusIcon = TASK_STATUS_ICON[task.status];
-                const isInactive = task.status === 'done' || task.status === 'skipped';
-                return (
-                  <li key={task.id} className="flex items-start gap-2.5 px-3 py-2.5">
-                    <StatusIcon
-                      className={cn(
-                        'mt-0.5 size-4 shrink-0',
-                        TASK_STATUS_ICON_CLASS[task.status],
-                      )}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={cn(
-                          'text-sm break-words',
-                          isInactive && 'text-muted-foreground line-through',
-                        )}
-                      >
-                        {task.title}
-                      </p>
-                      {task.description && (
-                        <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                          {task.description}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-                      <PriorityBadge priority={task.priority} short />
-                      <TaskStatusBadge status={task.status} />
-                    </div>
-                  </li>
-                );
-              })}
+              {sortedTasks.map((task, taskIndex) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  index={taskIndex}
+                  total={sortedTasks.length}
+                />
+              ))}
             </ul>
           )}
+          <QuickAddTask
+            roadmapId={phase.roadmapId}
+            phaseId={phase.id}
+            phaseTitle={phase.title}
+          />
         </div>
       </CardContent>
     </Card>

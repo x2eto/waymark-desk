@@ -1,0 +1,158 @@
+import { useState } from 'react';
+import { ArrowDown, ArrowUp, Check } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { PriorityBadge } from '@/components/common/PriorityBadge';
+import { moveTask, updateTaskStatus } from '@/database/repositories/task.repo';
+import { useUIStore } from '@/stores/ui.store';
+import type { Task, TaskStatus } from '@/types/entities';
+import { cn } from '@/utils/cn';
+import { TASK_STATUS_OPTIONS } from '@/utils/labels';
+
+interface TaskRowProps {
+  task: Task;
+  index: number;
+  total: number;
+}
+
+/** 阶段内单条任务：打卡复选框、点标题打开抽屉、快速切状态、上下移排序 */
+export function TaskRow({ task, index, total }: TaskRowProps) {
+  const openTaskSheet = useUIStore((state) => state.openTaskSheet);
+  const [busy, setBusy] = useState(false);
+  const isDone = task.status === 'done';
+  const isInactive = isDone || task.status === 'skipped';
+
+  async function handleToggle() {
+    if (busy) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await updateTaskStatus(task.id, isDone ? 'todo' : 'done');
+    } catch (error) {
+      console.error(error);
+      toast.error('更新任务状态失败，请重试');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleStatusChange(status: TaskStatus) {
+    if (status === task.status || busy) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await updateTaskStatus(task.id, status);
+    } catch (error) {
+      console.error(error);
+      toast.error('更新任务状态失败，请重试');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleMove(direction: 'up' | 'down') {
+    if (busy) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await moveTask(task.id, direction);
+    } catch (error) {
+      console.error(error);
+      toast.error('调整任务顺序失败，请重试');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <li className="flex flex-wrap items-start gap-x-2.5 gap-y-1.5 px-3 py-2.5">
+      <button
+        type="button"
+        onClick={() => void handleToggle()}
+        disabled={busy}
+        title={isDone ? '取消完成' : '完成打卡'}
+        aria-label={isDone ? `取消完成「${task.title}」` : `标记「${task.title}」为已完成`}
+        className={cn(
+          'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50',
+          isDone
+            ? 'border-emerald-500 bg-emerald-500 text-white'
+            : 'text-transparent hover:border-emerald-500 hover:text-emerald-500',
+          task.status === 'skipped' && 'border-dashed',
+        )}
+      >
+        <Check className="size-3" />
+      </button>
+
+      <div className="min-w-0 flex-1 basis-40 space-y-0.5">
+        <button
+          type="button"
+          onClick={() => openTaskSheet(task.id)}
+          title="打开任务详情"
+          className={cn(
+            'text-left text-sm break-words hover:underline focus-visible:underline focus-visible:outline-none',
+            isInactive && 'text-muted-foreground line-through',
+          )}
+        >
+          {task.title}
+        </button>
+        {task.description && (
+          <p className="line-clamp-1 text-xs text-muted-foreground">{task.description}</p>
+        )}
+      </div>
+
+      <div className="flex w-full flex-wrap items-center justify-end gap-1.5 pl-6 sm:w-auto sm:flex-nowrap sm:pl-0">
+        <PriorityBadge priority={task.priority} short />
+        <Select
+          value={task.status}
+          onValueChange={(value) => void handleStatusChange(value as TaskStatus)}
+          disabled={busy}
+        >
+          <SelectTrigger
+            size="sm"
+            className="h-7 w-[86px] text-xs"
+            aria-label={`切换「${task.title}」的状态`}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {TASK_STATUS_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="上移任务"
+          title="上移任务"
+          disabled={busy || index === 0}
+          onClick={() => void handleMove('up')}
+        >
+          <ArrowUp />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="下移任务"
+          title="下移任务"
+          disabled={busy || index === total - 1}
+          onClick={() => void handleMove('down')}
+        >
+          <ArrowDown />
+        </Button>
+      </div>
+    </li>
+  );
+}

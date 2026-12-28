@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { phaseFormSchema, roadmapFormSchema } from '@/types/schemas';
+import { phaseFormSchema, roadmapFormSchema, taskFormSchema } from '@/types/schemas';
 
 describe('roadmapFormSchema', () => {
   const base = {
@@ -53,5 +53,38 @@ describe('phaseFormSchema', () => {
     expect(
       phaseFormSchema.safeParse({ ...base, startDate: '', endDate: '' }).success,
     ).toBe(true);
+  });
+});
+
+describe('taskFormSchema', () => {
+  const base = {
+    title: '任务一',
+    status: 'todo' as const,
+    priority: 'medium' as const,
+    description: '',
+    objectives: '',
+  };
+
+  it('accepts valid values and trims text fields', () => {
+    const valid = taskFormSchema.safeParse({
+      ...base,
+      title: '  任务一  ',
+      description: ' 描述 ',
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.title).toBe('任务一');
+      expect(valid.data.description).toBe('描述');
+    }
+  });
+
+  it('rejects empty title and overly long title', () => {
+    expect(taskFormSchema.safeParse({ ...base, title: '   ' }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...base, title: 'a'.repeat(121) }).success).toBe(false);
+  });
+
+  it('rejects invalid status or priority', () => {
+    expect(taskFormSchema.safeParse({ ...base, status: 'unknown' }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...base, priority: 'urgent' }).success).toBe(false);
   });
 });

@@ -24,3 +24,16 @@ export const ROADMAP_STATUS_OPTIONS: ReadonlyArray<{ value: RoadmapStatus; label
   { value: 'completed', label: ROADMAP_STATUS_LABELS.completed },
   { value: 'archived', label: ROADMAP_STATUS_LABELS.archived },
 ];
+
+export const TASK_STATUS_OPTIONS: ReadonlyArray<{ value: TaskStatus; label: string }> = [
+  { value: 'todo', label: TASK_STATUS_LABELS.todo },
+  { value: 'doing', label: TASK_STATUS_LABELS.doing },
+  { value: 'done', label: TASK_STATUS_LABELS.done },
+  { value: 'skipped', label: TASK_STATUS_LABELS.skipped },
+];
+
+export const TASK_PRIORITY_OPTIONS: ReadonlyArray<{ value: TaskPriority; label: string }> = [
+  { value: 'high', label: TASK_PRIORITY_LABELS.high },
+  { value: 'medium', label: TASK_PRIORITY_LABELS.medium },
+  { value: 'low', label: TASK_PRIORITY_LABELS.low },
+];

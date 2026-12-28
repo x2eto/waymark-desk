@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Toaster } from '@/components/ui/sonner';
+import { TaskSheet } from '@/modules/tasks/components/TaskSheet';
 import { useTheme } from '@/app/providers/ThemeProvider';
 import { useUIStore } from '@/stores/ui.store';
 import { cn } from '@/utils/cn';
@@ -144,6 +145,7 @@ export function AppLayout() {
         </main>
       </div>
       <Toaster theme={resolvedTheme} />
+      <TaskSheet />
     </div>
   );
 }

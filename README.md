@@ -50,6 +50,7 @@
 pnpm install      # 安装依赖
 pnpm dev          # 启动开发服务器
 pnpm build        # 生产构建（含类型检查）
+pnpm start        # 构建并启动生产预览（监听 PORT，默认 3000）
 pnpm typecheck    # TypeScript 严格检查
 pnpm test         # 运行 Vitest 单元测试
 ```
@@ -89,5 +90,5 @@ src/
 
 - [x] M1 Week 1：工程基建、UI 组件底座、路由与布局、主题切换、数据模型、Dexie 与 Repository、Seed 示例数据、进度计算服务与单测
 - [x] M1 Week 2：Hooks 封装、Dashboard、路线与阶段管理
-- [ ] M1 Week 3：任务交互、全局 TaskSheet、数据导入导出与 AI 辅助
+- [x] M1 Week 3：任务交互、全局 TaskSheet、数据导入导出与 AI 辅助
 - [ ] M2 Week 4–6：知识沉淀、项目成果、时间与图表、E2E 测试

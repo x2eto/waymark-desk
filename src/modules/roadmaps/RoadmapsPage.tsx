@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Plus, Route, SearchX } from 'lucide-react';
+import { Plus, Route, SearchX, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ImportDialog } from '@/modules/data-management/components/ImportDialog';
 import { RoadmapCard } from '@/modules/roadmaps/components/RoadmapCard';
 import { RoadmapFormDialog } from '@/modules/roadmaps/components/RoadmapFormDialog';
 import {
@@ -31,6 +32,7 @@ export default function RoadmapsPage() {
   const { items, isLoading } = useRoadmapsWithProgress();
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [formOpen, setFormOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editingRoadmap, setEditingRoadmap] = useState<Roadmap | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Roadmap | null>(null);
 
@@ -119,10 +121,16 @@ export default function RoadmapsPage() {
           <h1 className="text-2xl font-semibold tracking-tight">学习路线</h1>
           <p className="text-sm text-muted-foreground">管理多条学习路线的阶段与任务。</p>
         </div>
-        <Button onClick={openCreate}>
-          <Plus data-icon="inline-start" />
-          新建路线
-        </Button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={() => setImportOpen(true)}>
+            <Sparkles data-icon="inline-start" />
+            AI 导入
+          </Button>
+          <Button onClick={openCreate}>
+            <Plus data-icon="inline-start" />
+            新建路线
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="按状态筛选路线">
@@ -190,6 +198,8 @@ export default function RoadmapsPage() {
           ))}
         </div>
       )}
+
+      <ImportDialog open={importOpen} onOpenChange={setImportOpen} aiOnly />
 
       <RoadmapFormDialog
         open={formOpen}

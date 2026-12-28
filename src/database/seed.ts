@@ -1,7 +1,6 @@
 import { db } from '@/database/db';
 import type { Phase, Roadmap, Task } from '@/types/entities';
-
-const SEED_FLAG = 'seedInitialized';
+import { STORAGE_KEYS } from '@/utils/storage';
 
 interface SeedPhase {
   title: string;
@@ -15,6 +14,18 @@ interface SeedPhase {
     priority: Task['priority'];
     status?: Task['status'];
   }>;
+}
+
+export interface SeedDataset {
+  roadmap: Roadmap;
+  phases: Phase[];
+  tasks: Task[];
+}
+
+export interface SampleImportResult {
+  roadmap: Roadmap;
+  phaseCount: number;
+  taskCount: number;
 }
 
 const SEED_PHASES: SeedPhase[] = [
@@ -94,19 +105,8 @@ const SEED_PHASES: SeedPhase[] = [
   },
 ];
 
-/**
- * 幂等初始化：仅当 localStorage 未标记且数据库无路线时写入示例数据。
- */
-export async function seedInitialData(): Promise<void> {
-  if (localStorage.getItem(SEED_FLAG)) {
-    return;
-  }
-  const count = await db.roadmaps.count();
-  if (count > 0) {
-    return;
-  }
-
-  const now = new Date().toISOString();
+/** 生成一套全新的示例路线数据（每次调用都会生成新的 ID 与时间戳） */
+export function buildSeedDataset(now: string = new Date().toISOString()): SeedDataset {
   const roadmapId = crypto.randomUUID();
 
   const roadmap: Roadmap = {
@@ -152,11 +152,38 @@ export async function seedInitialData(): Promise<void> {
     });
   });
 
+  return { roadmap, phases, tasks };
+}
+
+/**
+ * 幂等初始化：仅当 localStorage 未标记且数据库无路线时写入示例数据。
+ */
+export async function seedInitialData(): Promise<void> {
+  if (localStorage.getItem(STORAGE_KEYS.seedInitialized)) {
+    return;
+  }
+  const count = await db.roadmaps.count();
+  if (count > 0) {
+    return;
+  }
+
+  const { roadmap, phases, tasks } = buildSeedDataset();
   await db.transaction('rw', [db.roadmaps, db.phases, db.tasks], async () => {
     await db.roadmaps.add(roadmap);
     await db.phases.bulkAdd(phases);
     await db.tasks.bulkAdd(tasks);
   });
 
-  localStorage.setItem(SEED_FLAG, 'true');
+  localStorage.setItem(STORAGE_KEYS.seedInitialized, 'true');
+}
+
+/** 手动重新导入示例路线：作为一条新路线追加，不影响现有数据 */
+export async function importSampleRoadmap(): Promise<SampleImportResult> {
+  const { roadmap, phases, tasks } = buildSeedDataset();
+  await db.transaction('rw', [db.roadmaps, db.phases, db.tasks], async () => {
+    await db.roadmaps.add(roadmap);
+    await db.phases.bulkAdd(phases);
+    await db.tasks.bulkAdd(tasks);
+  });
+  return { roadmap, phaseCount: phases.length, taskCount: tasks.length };
 }

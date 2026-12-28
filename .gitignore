@@ -6,3 +6,4 @@ coverage/
 .DS_Store
 AGENTS.md
 .workbuddy/
+.wbapp_*.genie
