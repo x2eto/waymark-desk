@@ -18,7 +18,7 @@
 - **任务管理**：回车快速创建任务、4 种状态切换、优先级、上下移排序、全局任务详情抽屉。
 - **自动进度统计**：阶段与路线完成率由任务状态自动计算，排除 skipped 任务，不提供手动修改。
 - **冷启动辅助**：首次访问预置示例路线、AI Prompt 模板复制、树形 JSON 快捷导入。
-- **数据管理**：全量 JSON 导出 / 校验导入、清空重置、示例重置。
+- **数据管理**：全量 JSON 导出 / 校验导入、S3 兼容存储云同步（用户自配）、清空重置、示例重置。
 
 ### M2（P1 体验增强）
 
@@ -27,9 +27,10 @@
 - [x] 项目成果卡片（名称、图片、链接，本地图片自动压缩至最长边 ≤ 800px 且 ≤ 200KB）
 - [x] 计划日期与逾期统计（任务抽屉计划完成日期、阶段计划日期与逾期高亮）
 - [x] ECharts 学习趋势与多路线对比图表（按需引入 `echarts/core`，适配明暗主题）
-- [x] Playwright E2E 测试（核心主流程、异常边界兜底、移动端冒烟）
+- [x] Playwright E2E 测试（核心主流程、异常边界兜底、移动端冒烟、S3 云同步）
+- [x] S3 云同步（用户自配 AWS S3 / R2 / MinIO，手动上传全量快照、从云端恢复，ETag 冲突提示）
 
-暂不开发（P2）：账号登录、云端同步、多人协作、AI 自动生成路线、消息推送、插件市场等。
+暂不开发（P2）：账号登录、多人协作、AI 自动生成路线、消息推送、插件市场等。
 
 ## 技术栈
 
@@ -79,12 +80,12 @@ src/
 │   ├── seed.ts             # 首次启动示例数据
 │   ├── storage-health.ts   # 启动时 IndexedDB 可用性探测与降级信息
 │   └── repositories/       # 数据访问层（CRUD / 级联删除 / 排序）
-├── services/               # 纯 TypeScript 业务逻辑（进度、逾期、统计聚合、导入导出）
+├── services/               # 纯 TypeScript 业务逻辑（进度、逾期、统计聚合、导入导出、S3 同步）
 ├── stores/                 # Zustand（仅 UI 状态）
 ├── types/                  # 实体接口与 Zod Schema
 ├── hooks/                  # useLiveQuery 封装
-└── utils/                  # 通用工具函数（含错误文案映射 errors.ts）
-tests/e2e/                  # Playwright 端到端测试（核心主流程 / 异常兜底 / 移动端）
+└── utils/                  # 通用工具函数（含错误文案映射 errors.ts、S3 配置安全存储 sync-storage.ts）
+tests/e2e/                  # Playwright 端到端测试（核心主流程 / 异常兜底 / 移动端 / S3 云同步）
 ```
 
 ## 架构约定
@@ -92,7 +93,8 @@ tests/e2e/                  # Playwright 端到端测试（核心主流程 / 异
 - **单一数据源**：业务数据只存于 IndexedDB，通过 `useLiveQuery` 响应式读取，禁止镜像到 Zustand。
 - **写入统一走 Repository**：`src/database/repositories/*.repo.ts` 是唯一直接操作 `db` 的层。
 - **级联删除事务化**：删除 Roadmap / Phase / Task 均在 Dexie 事务内清理关联的 Note、Resource、Project。
-- **纯函数服务**：`progress.service.ts`、`time.service.ts`、`statistics.service.ts` 与 `import-export.service.ts` 不依赖 React 或 DOM，便于单元测试。
+- **纯函数服务**：`progress.service.ts`、`time.service.ts`、`statistics.service.ts`、`import-export.service.ts` 与 `s3-sync.service.ts` 不依赖 React 或 DOM，便于单元测试。
+- **S3 云同步**：浏览器直连 S3 兼容存储（`aws4fetch` 做 SigV4 签名），手动上传 `<prefix>/latest.json` 并保留 `history/` 快照；上传前用 ETag（`If-Match`）与云端 `exportedAt` 判定冲突，不静默覆盖；恢复前用 Zod 校验并二次确认；密钥默认存 localStorage，可切换为仅 sessionStorage。
 - **进度规则**：有效任务排除 skipped；有效任务数为 0 时完成率返回 0。
 - **任务完成时间**：状态切换为 done 时自动写入 `completedAt`，离开 done 时清空。
 - **逾期口径**：仅 `todo` / `doing` 且 `plannedDate` 早于本地今天的任务算逾期；统计与 Dashboard 一致，排除已归档路线。

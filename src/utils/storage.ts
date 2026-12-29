@@ -2,6 +2,8 @@
 export const STORAGE_KEYS = {
   lastBackupAt: 'lastBackupAt',
   seedInitialized: 'seedInitialized',
+  s3SyncConfig: 's3SyncConfig',
+  s3SyncState: 's3SyncState',
 } as const;
 
 /** 安全读取 localStorage：隐私模式或禁用站点数据时返回 null 而不抛错 */

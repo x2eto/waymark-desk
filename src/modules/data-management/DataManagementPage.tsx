@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/card';
 import { ClearDataDialog } from '@/modules/data-management/components/ClearDataDialog';
 import { ImportDialog } from '@/modules/data-management/components/ImportDialog';
+import { SyncPanel } from '@/modules/data-management/components/SyncPanel';
 import { collectExportData } from '@/database/repositories/backup.repo';
 import { importSampleRoadmap } from '@/database/seed';
 import { useDataSummary } from '@/hooks/useDataSummary';
@@ -202,7 +203,7 @@ export default function DataManagementPage() {
       <div className="space-y-1">
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">数据管理</h1>
         <p className="text-sm text-muted-foreground">
-          所有学习数据仅保存在当前浏览器的 IndexedDB 中，建议定期导出 JSON 备份。
+          所有学习数据仅保存在当前浏览器的 IndexedDB 中，建议定期导出 JSON 备份，或配置 S3 兼容存储同步到云端。
         </p>
       </div>
 
@@ -346,6 +347,8 @@ export default function DataManagementPage() {
           </CardContent>
         </Card>
       </div>
+
+      <SyncPanel onBackupUpdated={(at) => setLastBackupAt(at)} />
 
       <Card>
         <CardHeader>
