@@ -35,7 +35,8 @@ import {
 } from '@/services/import-export.service';
 import { cn } from '@/utils/cn';
 import { formatDateTime } from '@/utils/date';
-import { STORAGE_KEYS } from '@/utils/storage';
+import { readStorageItem, STORAGE_KEYS, writeStorageItem } from '@/utils/storage';
+import { getUserFacingError } from '@/utils/errors';
 
 interface StorageInfo {
   supported: boolean;
@@ -83,7 +84,7 @@ function formatBytes(value?: number): string {
 export default function DataManagementPage() {
   const { roadmaps, phases, tasks, notes, resources, projects, isLoading } = useDataSummary();
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(() =>
-    localStorage.getItem(STORAGE_KEYS.lastBackupAt),
+    readStorageItem(STORAGE_KEYS.lastBackupAt),
   );
   const [exporting, setExporting] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -138,12 +139,12 @@ export default function DataManagementPage() {
       URL.revokeObjectURL(url);
 
       const now = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEYS.lastBackupAt, now);
+      writeStorageItem(STORAGE_KEYS.lastBackupAt, now);
       setLastBackupAt(now);
       toast.success(`备份已导出：${filename}`);
     } catch (error) {
       console.error(error);
-      toast.error('导出备份失败，请重试');
+      toast.error(getUserFacingError(error, '导出备份失败，请重试'));
     } finally {
       setExporting(false);
     }
@@ -156,7 +157,7 @@ export default function DataManagementPage() {
       toast.success(`示例路线已导入（${result.phaseCount} 个阶段、${result.taskCount} 个任务）`);
     } catch (error) {
       console.error(error);
-      toast.error('导入示例路线失败，请重试');
+      toast.error(getUserFacingError(error, '导入示例路线失败，请重试'));
     } finally {
       setImportingSample(false);
     }
@@ -171,7 +172,7 @@ export default function DataManagementPage() {
     } catch (error) {
       console.error(error);
       setPromptExpanded(true);
-      toast.error('自动复制失败，已展开 Prompt，请手动选择复制');
+      toast.error(getUserFacingError(error, '自动复制失败，已展开 Prompt，请手动选择复制'));
     }
   }
 
@@ -190,7 +191,7 @@ export default function DataManagementPage() {
       }
     } catch (error) {
       console.error(error);
-      toast.error('申请持久化存储失败，请重试');
+      toast.error(getUserFacingError(error, '申请持久化存储失败，请重试'));
     } finally {
       setRequestingPersist(false);
     }

@@ -18,6 +18,7 @@ import type { RoadmapFormValues } from '@/types/schemas';
 import { cn } from '@/utils/cn';
 import { ROADMAP_STATUS_LABELS } from '@/utils/labels';
 import { emptyToUndefined } from '@/utils/text';
+import { getUserFacingError } from '@/utils/errors';
 
 type StatusFilter = 'all' | RoadmapStatus;
 
@@ -93,7 +94,7 @@ export default function RoadmapsPage() {
       }
     } catch (error) {
       console.error(error);
-      toast.error('更新路线状态失败，请重试');
+      toast.error(getUserFacingError(error, '更新路线状态失败，请重试'));
     }
   }
 
@@ -106,7 +107,7 @@ export default function RoadmapsPage() {
       toast.success('路线已删除');
     } catch (error) {
       console.error(error);
-      toast.error('删除路线失败，请重试');
+      toast.error(getUserFacingError(error, '删除路线失败，请重试'));
       throw error;
     }
   }

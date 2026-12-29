@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { toast } from 'sonner';
 import {
   BarChart3,
   BookOpen,
@@ -14,10 +15,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Toaster } from '@/components/ui/sonner';
+import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { TaskSheet } from '@/modules/tasks/components/TaskSheet';
 import { useTheme } from '@/app/providers/ThemeProvider';
+import { consumeStartupIssue } from '@/database/startup';
 import { useUIStore } from '@/stores/ui.store';
 import { cn } from '@/utils/cn';
+import { getUserFacingError, isStorageError } from '@/utils/errors';
 
 const NAV_ITEMS = [
   { to: '/', label: '学习总览', icon: LayoutDashboard, end: true },
@@ -75,10 +79,33 @@ function ThemeToggle() {
 }
 
 export function AppLayout() {
+  const location = useLocation();
   const sidebarCollapsed = useUIStore((state) => state.sidebarCollapsed);
   const toggleSidebar = useUIStore((state) => state.toggleSidebar);
   const { resolvedTheme } = useTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // 启动阶段（渲染前）遗留的问题，以及未被捕获的本地存储异常，统一以 Toast 兜底提示
+  useEffect(() => {
+    const startupIssue = consumeStartupIssue();
+    if (startupIssue) {
+      toast.error(startupIssue.message, { id: 'storage-error' });
+    }
+
+    function handleUnhandledRejection(event: PromiseRejectionEvent) {
+      if (!isStorageError(event.reason)) {
+        return;
+      }
+      event.preventDefault();
+      console.error('Unhandled storage error', event.reason);
+      toast.error(getUserFacingError(event.reason, '本地数据操作失败，请重试'), {
+        id: 'storage-unhandled',
+      });
+    }
+
+    window.addEventListener('unhandledrejection', handleUnhandledRejection);
+    return () => window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+  }, []);
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -141,7 +168,9 @@ export function AppLayout() {
           <ThemeToggle />
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-4 sm:py-6 md:px-8">
-          <Outlet />
+          <ErrorBoundary key={location.pathname} scope="page" resetKeys={[location.pathname]}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
       <Toaster theme={resolvedTheme} />

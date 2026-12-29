@@ -32,6 +32,7 @@ import type { PhaseFormValues, RoadmapFormValues } from '@/types/schemas';
 import { formatDateRange } from '@/utils/date';
 import { ROADMAP_STATUS_LABELS, ROADMAP_STATUS_OPTIONS } from '@/utils/labels';
 import { emptyToUndefined, splitLines } from '@/utils/text';
+import { getUserFacingError } from '@/utils/errors';
 
 /** 将带有 phaseId 且未归属具体任务的条目按阶段分组 */
 function groupPhaseScoped<T extends { phaseId?: string; taskId?: string }>(
@@ -142,7 +143,7 @@ export default function RoadmapDetailPage() {
       toast.success(`路线状态已切换为「${ROADMAP_STATUS_LABELS[status]}」`);
     } catch (error) {
       console.error(error);
-      toast.error('更新路线状态失败，请重试');
+      toast.error(getUserFacingError(error, '更新路线状态失败，请重试'));
     }
   }
 
@@ -184,7 +185,7 @@ export default function RoadmapDetailPage() {
       await movePhase(phase.id, direction);
     } catch (error) {
       console.error(error);
-      toast.error('调整阶段顺序失败，请重试');
+      toast.error(getUserFacingError(error, '调整阶段顺序失败，请重试'));
     }
   }
 
@@ -198,7 +199,7 @@ export default function RoadmapDetailPage() {
       toast.success(taskCount > 0 ? `阶段及其下 ${taskCount} 个任务已删除` : '阶段已删除');
     } catch (error) {
       console.error(error);
-      toast.error('删除阶段失败，请重试');
+      toast.error(getUserFacingError(error, '删除阶段失败，请重试'));
       throw error;
     }
   }
@@ -213,7 +214,7 @@ export default function RoadmapDetailPage() {
       navigate('/roadmaps');
     } catch (error) {
       console.error(error);
-      toast.error('删除路线失败，请重试');
+      toast.error(getUserFacingError(error, '删除路线失败，请重试'));
       throw error;
     }
   }

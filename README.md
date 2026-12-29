@@ -27,7 +27,7 @@
 - [x] 项目成果卡片（名称、图片、链接，本地图片自动压缩至最长边 ≤ 800px 且 ≤ 200KB）
 - [x] 计划日期与逾期统计（任务抽屉计划完成日期、阶段计划日期与逾期高亮）
 - [x] ECharts 学习趋势与多路线对比图表（按需引入 `echarts/core`，适配明暗主题）
-- [ ] Playwright E2E 测试
+- [x] Playwright E2E 测试（核心主流程、异常边界兜底、移动端冒烟）
 
 暂不开发（P2）：账号登录、云端同步、多人协作、AI 自动生成路线、消息推送、插件市场等。
 
@@ -44,7 +44,7 @@
 | 表单与校验 | React Hook Form + Zod |
 | Markdown 编辑 | @uiw/react-md-editor（中文工具栏，跟随明暗主题） |
 | 图表 | ECharts（按需引入 `echarts/core`，仅统计页打包柱状图 / 环形图） |
-| 测试 | Vitest（M2 引入 Playwright E2E） |
+| 测试 | Vitest（单元测试）+ Playwright（E2E） |
 
 ## 快速开始
 
@@ -55,6 +55,7 @@ pnpm build        # 生产构建（含类型检查）
 pnpm start        # 构建并启动生产预览（监听 PORT，默认 3000）
 pnpm typecheck    # TypeScript 严格检查
 pnpm test         # 运行 Vitest 单元测试
+pnpm test:e2e     # 构建后运行 Playwright E2E（首次需 pnpm exec playwright install chromium）
 ```
 
 ## 项目结构
@@ -71,16 +72,19 @@ src/
 │   ├── statistics/         # 学习统计页与 ECharts 图表组件
 │   └── data-management/
 ├── components/ui/          # shadcn/ui 基础组件
+├── components/common/      # 通用组件（ErrorBoundary、确认弹窗、空状态、徽标）
 ├── components/charts/      # ECharts 封装（初始化、ResizeObserver、销毁）
 ├── database/
 │   ├── db.ts               # Dexie 数据库与索引
 │   ├── seed.ts             # 首次启动示例数据
+│   ├── storage-health.ts   # 启动时 IndexedDB 可用性探测与降级信息
 │   └── repositories/       # 数据访问层（CRUD / 级联删除 / 排序）
 ├── services/               # 纯 TypeScript 业务逻辑（进度、逾期、统计聚合、导入导出）
 ├── stores/                 # Zustand（仅 UI 状态）
 ├── types/                  # 实体接口与 Zod Schema
 ├── hooks/                  # useLiveQuery 封装
-└── utils/                  # 通用工具函数
+└── utils/                  # 通用工具函数（含错误文案映射 errors.ts）
+tests/e2e/                  # Playwright 端到端测试（核心主流程 / 异常兜底 / 移动端）
 ```
 
 ## 架构约定
@@ -92,6 +96,7 @@ src/
 - **进度规则**：有效任务排除 skipped；有效任务数为 0 时完成率返回 0。
 - **任务完成时间**：状态切换为 done 时自动写入 `completedAt`，离开 done 时清空。
 - **逾期口径**：仅 `todo` / `doing` 且 `plannedDate` 早于本地今天的任务算逾期；统计与 Dashboard 一致，排除已归档路线。
+- **异常兜底**：启动时探测 IndexedDB 可用性，不可用直接展示降级页；渲染异常与懒加载分包失败由全局 / 页面级 `ErrorBoundary` 接管；存储类异常经 `utils/errors.ts` 映射为中文指引，UI 操作 `try/catch + toast`，未捕获的存储拒绝由全局监听兜底；成果图片上传前拦截类型不符与超过 20MB 的文件。
 
 ## 当前状态
 
@@ -100,4 +105,4 @@ src/
 - [x] M1 Week 3：任务交互、全局 TaskSheet、数据导入导出与 AI 辅助
 - [x] M2 Week 4：Markdown 学习笔记、参考资料管理与项目成果卡片
 - [x] M2 Week 5：计划日期与逾期统计、ECharts 学习统计页、响应式与交互打磨
-- [ ] M2 Week 6：Playwright E2E 测试与异常兜底
+- [x] M2 Week 6：Playwright E2E 测试、异常边界兜底与全量验收（MVP v1.0）

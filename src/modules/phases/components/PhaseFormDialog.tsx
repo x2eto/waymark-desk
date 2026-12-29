@@ -17,6 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { phaseFormSchema, type PhaseFormValues } from '@/types/schemas';
 import type { Phase } from '@/types/entities';
 import { joinLines } from '@/utils/text';
+import { getUserFacingError } from '@/utils/errors';
 
 interface PhaseFormDialogProps {
   open: boolean;
@@ -91,7 +92,9 @@ export function PhaseFormDialog({ open, onOpenChange, phase, onSubmit }: PhaseFo
       onOpenChange(false);
     } catch (error) {
       console.error(error);
-      toast.error(isEdit ? '更新阶段失败，请重试' : '创建阶段失败，请重试');
+      toast.error(
+        getUserFacingError(error, isEdit ? '更新阶段失败，请重试' : '创建阶段失败，请重试'),
+      );
     } finally {
       setSaving(false);
     }

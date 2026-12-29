@@ -13,6 +13,7 @@ import { noteFormSchema } from '@/types/schemas';
 import { cn } from '@/utils/cn';
 import { formatDateTime } from '@/utils/date';
 import { markdownExcerpt } from '@/utils/text';
+import { getUserFacingError } from '@/utils/errors';
 
 interface NoteManagerProps {
   scope: KnowledgeScope;
@@ -79,7 +80,7 @@ export function NoteManager({ scope, notes, editorPreview = 'live' }: NoteManage
       resetEditor();
     } catch (err) {
       console.error(err);
-      toast.error('保存笔记失败，请重试');
+      toast.error(getUserFacingError(err, '保存笔记失败，请重试'));
     } finally {
       setSaving(false);
     }
@@ -101,7 +102,7 @@ export function NoteManager({ scope, notes, editorPreview = 'live' }: NoteManage
       }
     } catch (err) {
       console.error(err);
-      toast.error('删除笔记失败，请重试');
+      toast.error(getUserFacingError(err, '删除笔记失败，请重试'));
       throw err;
     }
   }

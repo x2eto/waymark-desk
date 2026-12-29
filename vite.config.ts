@@ -20,5 +20,7 @@ export default defineConfig({
   },
   test: {
     setupFiles: ['./src/test/setup.ts'],
+    // 仅收集 src 下的 Vitest 单元测试；tests/e2e 下的 Playwright 用例由 playwright test 运行
+    include: ['src/**/*.test.{ts,tsx}'],
   },
 });

@@ -19,6 +19,7 @@ import type { KnowledgeScope } from '@/types/knowledge';
 import { resourceFormSchema } from '@/types/schemas';
 import { RESOURCE_TYPE_LABELS, RESOURCE_TYPE_OPTIONS } from '@/utils/labels';
 import { normalizeExternalUrl } from '@/utils/url';
+import { getUserFacingError } from '@/utils/errors';
 
 interface ResourceManagerProps {
   scope: KnowledgeScope;
@@ -65,7 +66,7 @@ export function ResourceManager({ scope, resources }: ResourceManagerProps) {
       closeForm();
     } catch (err) {
       console.error(err);
-      toast.error('添加参考资料失败，请重试');
+      toast.error(getUserFacingError(err, '添加参考资料失败，请重试'));
     } finally {
       setSaving(false);
     }
@@ -80,7 +81,7 @@ export function ResourceManager({ scope, resources }: ResourceManagerProps) {
       toast.success('参考资料已删除');
     } catch (err) {
       console.error(err);
-      toast.error('删除参考资料失败，请重试');
+      toast.error(getUserFacingError(err, '删除参考资料失败，请重试'));
       throw err;
     }
   }

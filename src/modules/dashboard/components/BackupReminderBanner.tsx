@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 import { DatabaseBackup } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatDate, getBackupStatus } from '@/utils/date';
-import { STORAGE_KEYS } from '@/utils/storage';
+import { readStorageItem, STORAGE_KEYS } from '@/utils/storage';
 
 export function BackupReminderBanner() {
-  const [lastBackupAt] = useState(() => localStorage.getItem(STORAGE_KEYS.lastBackupAt));
+  const [lastBackupAt] = useState(() => readStorageItem(STORAGE_KEYS.lastBackupAt));
   const status = getBackupStatus(lastBackupAt);
 
   if (!status.isOverdue) {

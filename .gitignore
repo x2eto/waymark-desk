@@ -7,3 +7,6 @@ coverage/
 AGENTS.md
 .workbuddy/
 .wbapp_*.genie
+playwright-report/
+test-results/
+blob-report/

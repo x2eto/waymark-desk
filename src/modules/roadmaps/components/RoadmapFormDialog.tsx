@@ -24,6 +24,7 @@ import {
 import { roadmapFormSchema, type RoadmapFormValues } from '@/types/schemas';
 import type { Roadmap } from '@/types/entities';
 import { ROADMAP_STATUS_OPTIONS } from '@/utils/labels';
+import { getUserFacingError } from '@/utils/errors';
 
 interface RoadmapFormDialogProps {
   open: boolean;
@@ -87,7 +88,9 @@ export function RoadmapFormDialog({
       onOpenChange(false);
     } catch (error) {
       console.error(error);
-      toast.error(isEdit ? '更新路线失败，请重试' : '创建路线失败，请重试');
+      toast.error(
+        getUserFacingError(error, isEdit ? '更新路线失败，请重试' : '创建路线失败，请重试'),
+      );
     } finally {
       setSaving(false);
     }

@@ -12,7 +12,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { clearAllData } from '@/database/repositories/backup.repo';
-import { STORAGE_KEYS } from '@/utils/storage';
+import { removeStorageItem, STORAGE_KEYS, writeStorageItem } from '@/utils/storage';
+import { getUserFacingError } from '@/utils/errors';
 
 const CONFIRM_TEXT = '清空';
 
@@ -43,14 +44,14 @@ export function ClearDataDialog({ open, onOpenChange, onCleared }: ClearDataDial
     try {
       await clearAllData();
       // 防止刷新后再次自动注入示例路线；同时清除备份时间
-      localStorage.setItem(STORAGE_KEYS.seedInitialized, 'true');
-      localStorage.removeItem(STORAGE_KEYS.lastBackupAt);
+      writeStorageItem(STORAGE_KEYS.seedInitialized, 'true');
+      removeStorageItem(STORAGE_KEYS.lastBackupAt);
       toast.success('本地数据已清空');
       onOpenChange(false);
       onCleared?.();
     } catch (error) {
       console.error(error);
-      toast.error('清空数据失败，请重试');
+      toast.error(getUserFacingError(error, '清空数据失败，请重试'));
     } finally {
       setClearing(false);
     }

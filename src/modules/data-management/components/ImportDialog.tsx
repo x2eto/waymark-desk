@@ -19,7 +19,8 @@ import {
 import { importAiRoadmap, restoreFullBackup } from '@/database/repositories/backup.repo';
 import type { FullBackupPayload } from '@/types/schemas';
 import { formatDateTime } from '@/utils/date';
-import { STORAGE_KEYS } from '@/utils/storage';
+import { STORAGE_KEYS, writeStorageItem } from '@/utils/storage';
+import { getUserFacingError } from '@/utils/errors';
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
@@ -79,7 +80,7 @@ export function ImportDialog({ open, onOpenChange, aiOnly = false, onImported }:
       setPendingBackup(null);
     } catch (error) {
       console.error(error);
-      toast.error('读取文件失败，请重试');
+      toast.error(getUserFacingError(error, '读取文件失败，请重试'));
     }
   }
 
@@ -87,7 +88,7 @@ export function ImportDialog({ open, onOpenChange, aiOnly = false, onImported }:
     setImporting(true);
     try {
       const result = await importAiRoadmap(payload);
-      localStorage.setItem(STORAGE_KEYS.seedInitialized, 'true');
+      writeStorageItem(STORAGE_KEYS.seedInitialized, 'true');
       toast.success(`已导入路线「${result.roadmap.title}」`, {
         description: `包含 ${result.phaseCount} 个阶段、${result.taskCount} 个任务。`,
       });
@@ -95,7 +96,7 @@ export function ImportDialog({ open, onOpenChange, aiOnly = false, onImported }:
       onImported?.({ format: 'ai', roadmapId: result.roadmap.id });
     } catch (error) {
       console.error(error);
-      toast.error('导入路线失败，请重试');
+      toast.error(getUserFacingError(error, '导入路线失败，请重试'));
     } finally {
       setImporting(false);
     }
@@ -131,7 +132,7 @@ export function ImportDialog({ open, onOpenChange, aiOnly = false, onImported }:
     try {
       const summary = summarizeBackup(pendingBackup);
       await restoreFullBackup(pendingBackup);
-      localStorage.setItem(STORAGE_KEYS.seedInitialized, 'true');
+      writeStorageItem(STORAGE_KEYS.seedInitialized, 'true');
       toast.success(
         `已从备份恢复 ${summary.roadmapCount} 条路线、${summary.taskCount} 个任务`,
       );
@@ -139,7 +140,7 @@ export function ImportDialog({ open, onOpenChange, aiOnly = false, onImported }:
       onImported?.({ format: 'backup' });
     } catch (error) {
       console.error(error);
-      toast.error('恢复备份失败，请重试');
+      toast.error(getUserFacingError(error, '恢复备份失败，请重试'));
     } finally {
       setImporting(false);
     }

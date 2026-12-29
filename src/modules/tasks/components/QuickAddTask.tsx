@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { createTask } from '@/database/repositories/task.repo';
+import { getUserFacingError } from '@/utils/errors';
 
 interface QuickAddTaskProps {
   roadmapId: string;
@@ -28,7 +29,7 @@ export function QuickAddTask({ roadmapId, phaseId, phaseTitle }: QuickAddTaskPro
       setTitle('');
     } catch (error) {
       console.error(error);
-      toast.error('创建任务失败，请重试');
+      toast.error(getUserFacingError(error, '创建任务失败，请重试'));
     } finally {
       setAdding(false);
     }

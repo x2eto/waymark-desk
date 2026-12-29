@@ -34,6 +34,7 @@ import { taskFormSchema, type TaskFormValues } from '@/types/schemas';
 import { formatDateTime } from '@/utils/date';
 import { TASK_PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from '@/utils/labels';
 import { emptyToUndefined } from '@/utils/text';
+import { getUserFacingError } from '@/utils/errors';
 
 const EMPTY_VALUES: TaskFormValues = {
   title: '',
@@ -111,7 +112,7 @@ export function TaskSheet() {
       closeTaskSheet();
     } catch (error) {
       console.error(error);
-      toast.error('保存任务失败，请重试');
+      toast.error(getUserFacingError(error, '保存任务失败，请重试'));
     } finally {
       setSaving(false);
     }
@@ -127,7 +128,7 @@ export function TaskSheet() {
       closeTaskSheet();
     } catch (error) {
       console.error(error);
-      toast.error('删除任务失败，请重试');
+      toast.error(getUserFacingError(error, '删除任务失败，请重试'));
       throw error;
     }
   }

@@ -17,6 +17,7 @@ import type { Task, TaskStatus } from '@/types/entities';
 import { cn } from '@/utils/cn';
 import { formatDate } from '@/utils/date';
 import { TASK_STATUS_OPTIONS } from '@/utils/labels';
+import { getUserFacingError } from '@/utils/errors';
 
 interface TaskRowProps {
   task: Task;
@@ -42,7 +43,7 @@ export function TaskRow({ task, index, total }: TaskRowProps) {
       await updateTaskStatus(task.id, isDone ? 'todo' : 'done');
     } catch (error) {
       console.error(error);
-      toast.error('更新任务状态失败，请重试');
+      toast.error(getUserFacingError(error, '更新任务状态失败，请重试'));
     } finally {
       setBusy(false);
     }
@@ -57,7 +58,7 @@ export function TaskRow({ task, index, total }: TaskRowProps) {
       await updateTaskStatus(task.id, status);
     } catch (error) {
       console.error(error);
-      toast.error('更新任务状态失败，请重试');
+      toast.error(getUserFacingError(error, '更新任务状态失败，请重试'));
     } finally {
       setBusy(false);
     }
@@ -72,7 +73,7 @@ export function TaskRow({ task, index, total }: TaskRowProps) {
       await moveTask(task.id, direction);
     } catch (error) {
       console.error(error);
-      toast.error('调整任务顺序失败，请重试');
+      toast.error(getUserFacingError(error, '调整任务顺序失败，请重试'));
     } finally {
       setBusy(false);
     }

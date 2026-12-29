@@ -21,20 +21,19 @@ import {
 import type { Project } from '@/types/entities';
 import type { KnowledgeScope } from '@/types/knowledge';
 import { projectFormSchema } from '@/types/schemas';
-import { compressImageFile, estimateDataUrlBytes } from '@/utils/image';
+import {
+  compressImageFile,
+  estimateDataUrlBytes,
+  formatFileSize,
+  validateImageFile,
+} from '@/utils/image';
 import { formatDateTime } from '@/utils/date';
 import { normalizeExternalUrl } from '@/utils/url';
+import { getUserFacingError } from '@/utils/errors';
 
 interface ProjectManagerProps {
   scope: KnowledgeScope;
   projects: Project[];
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-  return `${(bytes / 1024).toFixed(bytes >= 10 * 1024 ? 0 : 1)} KB`;
 }
 
 /** 项目成果管理：成果卡片（名称 / 封面图 / 外链）+ 本地图片压缩上传 + 编辑删除 */
@@ -85,6 +84,12 @@ export function ProjectManager({ scope, projects }: ProjectManagerProps) {
     if (!file) {
       return;
     }
+    // 上传前前置拦截：类型不支持 / 空文件 / 超过 20MB 直接提示，不进入压缩流程
+    const invalidMessage = validateImageFile(file);
+    if (invalidMessage) {
+      toast.error(invalidMessage);
+      return;
+    }
     setUploading(true);
     try {
       const dataUrl = await compressImageFile(file);
@@ -93,7 +98,7 @@ export function ProjectManager({ scope, projects }: ProjectManagerProps) {
       if (error) {
         setError(null);
       }
-      toast.success(`图片已压缩至 ${formatBytes(estimateDataUrlBytes(dataUrl))}`);
+      toast.success(`图片已压缩至 ${formatFileSize(estimateDataUrlBytes(dataUrl))}`);
     } catch (err) {
       console.error(err);
       toast.error(err instanceof Error ? err.message : '图片处理失败，请重试');
@@ -135,7 +140,7 @@ export function ProjectManager({ scope, projects }: ProjectManagerProps) {
       closeForm();
     } catch (err) {
       console.error(err);
-      toast.error('保存项目成果失败，请重试');
+      toast.error(getUserFacingError(err, '保存项目成果失败，请重试'));
     } finally {
       setSaving(false);
     }
@@ -154,7 +159,7 @@ export function ProjectManager({ scope, projects }: ProjectManagerProps) {
       }
     } catch (err) {
       console.error(err);
-      toast.error('删除项目成果失败，请重试');
+      toast.error(getUserFacingError(err, '删除项目成果失败，请重试'));
       throw err;
     }
   }
@@ -266,7 +271,7 @@ export function ProjectManager({ scope, projects }: ProjectManagerProps) {
                 <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                   <span>
                     {isDataUrlImage
-                      ? `本地图片已压缩至 ${formatBytes(estimateDataUrlBytes(image))}`
+                      ? `本地图片已压缩至 ${formatFileSize(estimateDataUrlBytes(image))}`
                       : '使用外部图片链接'}
                   </span>
                   <button

@@ -32,6 +32,7 @@ import { getTaskDueInfo } from '@/services/time.service';
 import { useUIStore } from '@/stores/ui.store';
 import { cn } from '@/utils/cn';
 import { formatDate } from '@/utils/date';
+import { getUserFacingError } from '@/utils/errors';
 
 export default function DashboardPage() {
   const {
@@ -54,7 +55,7 @@ export default function DashboardPage() {
       toast.success(`已完成「${item.task.title}」，进度已更新`);
     } catch (error) {
       console.error(error);
-      toast.error('打卡失败，请重试');
+      toast.error(getUserFacingError(error, '打卡失败，请重试'));
     } finally {
       setCompletingId(null);
     }

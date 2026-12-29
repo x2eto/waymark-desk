@@ -15,12 +15,47 @@ export const ACCEPTED_PROJECT_IMAGE_TYPES = [
   'image/gif',
 ] as const;
 
-const MAX_SOURCE_IMAGE_BYTES = 20 * 1024 * 1024;
+/** 允许上传的本地图片原始文件大小上限（超过时直接拦截并提示） */
+export const MAX_SOURCE_IMAGE_BYTES = 20 * 1024 * 1024;
 const QUALITY_STEPS = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3] as const;
 
 export interface ImageDimensions {
   width: number;
   height: number;
+}
+
+export interface ImageFileLike {
+  name?: string;
+  type: string;
+  size: number;
+}
+
+/** 将字节数格式化为可读文本（B / KB / MB） */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(bytes >= 10 * 1024 ? 0 : 1)} KB`;
+  }
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/**
+ * 上传前的前置校验：类型不支持 / 文件为空 / 超过 20MB 时返回可直接展示的错误文案。
+ * 通过校验返回 null（是否能在压缩后落入 200KB 仍需压缩阶段判断）。
+ */
+export function validateImageFile(file: ImageFileLike): string | null {
+  if (!(ACCEPTED_PROJECT_IMAGE_TYPES as readonly string[]).includes(file.type)) {
+    return '仅支持 JPG、PNG、WebP 或 GIF 图片';
+  }
+  if (file.size <= 0) {
+    return '图片文件为空，请重新选择';
+  }
+  if (file.size > MAX_SOURCE_IMAGE_BYTES) {
+    return `图片文件过大（${formatFileSize(file.size)}），请裁剪到 ${MAX_SOURCE_IMAGE_BYTES / 1024 / 1024}MB 以内，或改用图床 URL`;
+  }
+  return null;
 }
 
 /** 等比缩放尺寸：最长边不超过 maxDimension，且不放大原图 */
@@ -132,11 +167,9 @@ export async function compressImageFile(
   const maxBytes = options.maxBytes ?? MAX_PROJECT_IMAGE_BYTES;
   const maxDimension = options.maxDimension ?? MAX_PROJECT_IMAGE_DIMENSION;
 
-  if (!(ACCEPTED_PROJECT_IMAGE_TYPES as readonly string[]).includes(file.type)) {
-    throw new Error('仅支持 JPG、PNG、WebP 或 GIF 图片');
-  }
-  if (file.size > MAX_SOURCE_IMAGE_BYTES) {
-    throw new Error('图片文件过大（超过 20MB），请先裁剪后再上传');
+  const invalidMessage = validateImageFile(file);
+  if (invalidMessage) {
+    throw new Error(invalidMessage);
   }
 
   const objectUrl = URL.createObjectURL(file);

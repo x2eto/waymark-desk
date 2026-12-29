@@ -1,6 +1,6 @@
 import { db } from '@/database/db';
 import type { Note, Phase, Project, Resource, Roadmap, Task } from '@/types/entities';
-import { STORAGE_KEYS } from '@/utils/storage';
+import { readStorageItem, STORAGE_KEYS, writeStorageItem } from '@/utils/storage';
 
 interface SeedPhase {
   title: string;
@@ -228,7 +228,7 @@ export function buildSeedDataset(now: string = new Date().toISOString()): SeedDa
  * 幂等初始化：仅当 localStorage 未标记且数据库无路线时写入示例数据。
  */
 export async function seedInitialData(): Promise<void> {
-  if (localStorage.getItem(STORAGE_KEYS.seedInitialized)) {
+  if (readStorageItem(STORAGE_KEYS.seedInitialized)) {
     return;
   }
   const count = await db.roadmaps.count();
@@ -250,7 +250,7 @@ export async function seedInitialData(): Promise<void> {
     },
   );
 
-  localStorage.setItem(STORAGE_KEYS.seedInitialized, 'true');
+  writeStorageItem(STORAGE_KEYS.seedInitialized, 'true');
 }
 
 /** 手动重新导入示例路线：作为一条新路线追加，不影响现有数据 */
