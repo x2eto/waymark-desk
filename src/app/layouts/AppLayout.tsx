@@ -145,9 +145,9 @@ export function AppLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* 移动端顶栏：仅保留导航入口、品牌标记与主题切换，页面标题交由正文区承载 */}
+        {/* 移动端顶栏：菜单入口 + 分割线 + 24px 品牌图标与单行品牌名 + 主题切换，48px 高 */}
         <header className="flex h-12 items-center justify-between border-b px-3 md:hidden">
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-2">
             <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="打开导航菜单">
@@ -166,7 +166,11 @@ export function AppLayout() {
                 </div>
               </SheetContent>
             </Sheet>
-            <AppLogo className="size-7" />
+            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border" />
+            <AppLogo className="size-6" />
+            <span className="truncate text-sm font-semibold">
+              waymark-<span className="text-muted-foreground">desk</span>
+            </span>
           </div>
           <ThemeToggle />
         </header>
