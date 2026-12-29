@@ -337,7 +337,7 @@ export function ProjectManager({ scope, projects }: ProjectManagerProps) {
           还没有项目成果，记录学习过程中完成的 Demo 或作品。
         </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {projects.map((project) => {
             const href = project.url ? normalizeExternalUrl(project.url) : null;
             return (

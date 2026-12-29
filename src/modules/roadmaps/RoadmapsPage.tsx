@@ -155,7 +155,7 @@ export default function RoadmapsPage() {
       </div>
 
       {isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           {[0, 1, 2].map((placeholder) => (
             <div
               key={placeholder}
@@ -187,7 +187,7 @@ export default function RoadmapsPage() {
           }
         />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           {filteredItems.map((summary) => (
             <RoadmapCard
               key={summary.roadmap.id}

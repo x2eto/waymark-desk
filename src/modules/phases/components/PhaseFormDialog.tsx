@@ -136,7 +136,7 @@ export function PhaseFormDialog({ open, onOpenChange, phase, onSubmit }: PhaseFo
             )}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="phase-start-date">开始日期</Label>
               <Input id="phase-start-date" type="date" {...register('startDate')} />

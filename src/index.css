@@ -127,4 +127,9 @@
   html {
     @apply font-sans;
     }
+  /* 兜底禁止页面级横向滚动：窄屏或浮层产生 1px 级溢出时不出现横向滚动条与页面左右错位 */
+  html,
+  body {
+    overflow-x: clip;
+  }
 }

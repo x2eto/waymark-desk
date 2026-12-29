@@ -66,7 +66,7 @@ export function StatusDistributionChart({ items }: StatusDistributionChartProps)
   }
 
   return (
-    <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_150px]">
+    <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_150px]">
       <div className="relative mx-auto w-full max-w-[240px]">
         <EChart option={option} height={220} ariaLabel="任务状态分布环形图" />
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">

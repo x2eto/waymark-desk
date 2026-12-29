@@ -74,12 +74,12 @@ export default function StatisticsPage() {
 
       {isLoading ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
             {[0, 1, 2, 3].map((placeholder) => (
               <div key={placeholder} className="h-28 animate-pulse rounded-xl border bg-muted/40" />
             ))}
           </div>
-          <div className="grid gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
             <div className="h-80 animate-pulse rounded-xl border bg-muted/40 lg:col-span-3" />
             <div className="h-80 animate-pulse rounded-xl border bg-muted/40 lg:col-span-2" />
           </div>
@@ -97,7 +97,7 @@ export default function StatisticsPage() {
         />
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
             <StatCard
               icon={ListChecks}
               label="有效任务"
@@ -138,7 +138,7 @@ export default function StatisticsPage() {
             />
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
             <Card className="lg:col-span-3">
               <CardHeader>
                 <CardTitle>每周任务完成趋势</CardTitle>
@@ -168,7 +168,7 @@ export default function StatisticsPage() {
             </Card>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
             <Card className="lg:col-span-3">
               <CardHeader>
                 <CardTitle>多路线进度对比</CardTitle>

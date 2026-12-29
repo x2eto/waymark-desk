@@ -72,7 +72,7 @@ export default function DashboardPage() {
 
       {isLoading ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
             {[0, 1, 2, 3].map((placeholder) => (
               <div
                 key={placeholder}
@@ -80,7 +80,7 @@ export default function DashboardPage() {
               />
             ))}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {[0, 1].map((placeholder) => (
               <div
                 key={placeholder}
@@ -91,7 +91,7 @@ export default function DashboardPage() {
         </>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
             <StatCard
               icon={RouteIcon}
               label="活跃路线"
@@ -145,7 +145,7 @@ export default function DashboardPage() {
                 }
               />
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
                 {activeRoadmaps.map((summary) => (
                   <ActiveRoadmapCard key={summary.roadmap.id} summary={summary} />
                 ))}
@@ -153,7 +153,7 @@ export default function DashboardPage() {
             )}
           </section>
 
-          <div className="grid gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
             <Card className="lg:col-span-3">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -206,7 +206,7 @@ export default function DashboardPage() {
                                 type="button"
                                 onClick={() => openTaskSheet(item.task.id)}
                                 title="打开任务详情"
-                                className="text-left text-sm font-medium break-words hover:underline focus-visible:underline focus-visible:outline-none"
+                                className="min-w-0 text-left text-sm font-medium break-words hover:underline focus-visible:underline focus-visible:outline-none"
                               >
                                 {item.task.title}
                               </button>
@@ -230,9 +230,9 @@ export default function DashboardPage() {
                               )}
                             </div>
                             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                              <span>{item.roadmapTitle}</span>
+                              <span className="min-w-0 break-words">{item.roadmapTitle}</span>
                               <span>·</span>
-                              <span>{item.phaseTitle}</span>
+                              <span className="min-w-0 break-words">{item.phaseTitle}</span>
                               {item.task.plannedDate && (
                                 <>
                                   <span>·</span>
@@ -278,7 +278,7 @@ export default function DashboardPage() {
                             type="button"
                             onClick={() => openTaskSheet(item.task.id)}
                             title="打开任务详情"
-                            className="text-left text-sm break-words hover:underline focus-visible:underline focus-visible:outline-none"
+                            className="min-w-0 text-left text-sm break-words hover:underline focus-visible:underline focus-visible:outline-none"
                           >
                             {item.task.title}
                           </button>

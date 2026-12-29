@@ -133,7 +133,7 @@ export function ResourceManager({ scope, resources }: ResourceManagerProps) {
               disabled={saving}
             />
           </div>
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
             <div className="space-y-1.5">
               <Label htmlFor={urlId}>资料链接</Label>
               <Input

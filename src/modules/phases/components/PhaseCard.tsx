@@ -205,7 +205,7 @@ export function PhaseCard({
           </CollapsibleTrigger>
           <CollapsibleContent className="space-y-4 pt-3">
             {hasAdvancedContent ? (
-              <div className="grid gap-4 rounded-lg border bg-muted/30 p-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 rounded-lg border bg-muted/30 p-3 sm:grid-cols-3">
                 <InfoList icon={Target} title="阶段目标" items={phase.objectives} />
                 <InfoList icon={Package} title="交付物" items={phase.deliverables} />
                 <InfoList
