@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Toaster } from '@/components/ui/sonner';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { AppLogo } from '@/components/common/AppLogo';
 import { TaskSheet } from '@/modules/tasks/components/TaskSheet';
 import { useTheme } from '@/app/providers/ThemeProvider';
 import { consumeStartupIssue } from '@/database/startup';
@@ -117,9 +118,7 @@ export function AppLayout() {
       >
         <div className="flex h-14 items-center gap-2 border-b px-3">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
-              W
-            </div>
+            <AppLogo />
             {!sidebarCollapsed && (
               <span className="truncate text-sm font-semibold">Waymark Desk</span>
             )}
@@ -156,13 +155,17 @@ export function AppLayout() {
               </SheetTrigger>
               <SheetContent side="left" className="w-64 max-w-[82vw]">
                 <SheetHeader>
-                  <SheetTitle>Waymark Desk</SheetTitle>
+                  <SheetTitle className="flex items-center gap-2">
+                    <AppLogo className="size-6" />
+                    Waymark Desk
+                  </SheetTitle>
                 </SheetHeader>
                 <div className="px-4 pb-4">
                   <SidebarNav onNavigate={() => setMobileNavOpen(false)} />
                 </div>
               </SheetContent>
             </Sheet>
+            <AppLogo className="size-7" />
             <span className="text-sm font-semibold">Waymark Desk</span>
           </div>
           <ThemeToggle />
