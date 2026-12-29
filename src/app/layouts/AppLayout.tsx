@@ -145,33 +145,26 @@ export function AppLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* 移动端顶栏：菜单入口 + 分割线 + 24px 品牌图标与单行品牌名 + 主题切换，48px 高 */}
+        {/* 移动端顶栏：仅保留菜单入口与主题切换，页面标题由正文承载，品牌名保留在抽屉内 */}
         <header className="flex h-12 items-center justify-between border-b px-3 md:hidden">
-          <div className="flex min-w-0 items-center gap-2">
-            <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="打开导航菜单">
-                  <Menu className="size-4" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-64 max-w-[82vw]">
-                <SheetHeader>
-                  <SheetTitle className="flex items-center gap-2">
-                    <AppLogo className="size-6" />
-                    Waymark Desk
-                  </SheetTitle>
-                </SheetHeader>
-                <div className="px-4 pb-4">
-                  <SidebarNav onNavigate={() => setMobileNavOpen(false)} />
-                </div>
-              </SheetContent>
-            </Sheet>
-            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border" />
-            <AppLogo className="size-6" />
-            <span className="truncate text-sm font-semibold">
-              waymark-<span className="text-muted-foreground">desk</span>
-            </span>
-          </div>
+          <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="打开导航菜单">
+                <Menu className="size-4" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-64 max-w-[82vw]">
+              <SheetHeader>
+                <SheetTitle className="flex items-center gap-2">
+                  <AppLogo className="size-6" />
+                  Waymark Desk
+                </SheetTitle>
+              </SheetHeader>
+              <div className="px-4 pb-4">
+                <SidebarNav onNavigate={() => setMobileNavOpen(false)} />
+              </div>
+            </SheetContent>
+          </Sheet>
           <ThemeToggle />
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-4 sm:py-6 md:px-8">
