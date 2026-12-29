@@ -1,11 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Waymark Desk">
-  <rect width="64" height="64" rx="14" fill="#171717" />
-  <polyline
-    points="15,20 22,44 32,24 42,44 49,20"
-    fill="none"
-    stroke="#fafafa"
-    stroke-width="7"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+<rect
+x="0.5"
+y="0.5"
+width="31"
+height="31"
+rx="7.5"
+fill="#09090B"
+stroke="#27272A"
+/>
+<path
+d="M7 21.5L12 13.5L17 19.5L23.5 11"
+stroke="#FAFAFA"
+stroke-width="2.75"
+stroke-linecap="round"
+stroke-linejoin="round"
+/>
+<circle
+cx="23.5"
+cy="11"
+r="3"
+fill="#10B981"
+stroke="#09090B"
+stroke-width="1.5"
+/>
 </svg>
