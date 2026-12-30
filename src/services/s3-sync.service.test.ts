@@ -4,6 +4,7 @@ import {
   buildHistoryKey,
   buildLatestKey,
   buildObjectUrl,
+  buildPreRestoreBackupKey,
   checkUploadConflict,
   describeS3Error,
   downloadLatestBackup,
@@ -12,6 +13,7 @@ import {
   normalizeS3Config,
   testS3Connection,
   uploadLatestBackup,
+  uploadPreRestoreBackup,
   validateS3Config,
   type S3SyncConfig,
   type S3SyncState,
@@ -440,5 +442,98 @@ describe('describeS3Error', () => {
     expect(describeS3Error(new S3SyncError('AUTH', '鉴权失败'), '默认')).toBe('鉴权失败');
     expect(describeS3Error(new Error('boom'), '默认')).toBe('默认');
     expect(describeS3Error('boom', '默认')).toBe('默认');
+  });
+});
+
+
+describe('s3-sync 单写端角色与覆盖前备份', () => {
+  it('companion 角色使用 mobile/ 独立目录，不覆盖 primary 对象', () => {
+    expect(buildLatestKey('waymark-desk', 'companion')).toBe('waymark-desk/mobile/latest.json');
+    expect(buildLatestKey('/waymark-desk/', 'companion')).toBe('waymark-desk/mobile/latest.json');
+    expect(buildHistoryKey('waymark-desk', '2026-12-29T03:00:00.000Z', 'companion')).toBe(
+      'waymark-desk/mobile/history/2026-12-29T03-00-00-000Z.json',
+    );
+    expect(buildPreRestoreBackupKey('waymark-desk', '2026-12-29T03:00:00.000Z')).toBe(
+      'waymark-desk/history/pre-restore-2026-12-29T03-00-00-000Z.json',
+    );
+    expect(buildPreRestoreBackupKey('waymark-desk', '2026-12-29T03:00:00.000Z', 'companion')).toBe(
+      'waymark-desk/mobile/history/pre-restore-2026-12-29T03-00-00-000Z.json',
+    );
+    expect(buildPreRestoreBackupKey('', '2026-12-29T03:00:00.000Z')).toBe(
+      'waymark-desk/history/pre-restore-2026-12-29T03-00-00-000Z.json',
+    );
+  });
+
+  it('companion 上传写入 mobile/latest.json 与 mobile/history，不触碰 primary latest', async () => {
+    const { requests } = capture();
+    const fetchImpl = makeFetch(
+      requests,
+      () => new Response(null, { status: 200, headers: { ETag: '"etag-c1"' } }),
+    );
+    const result = await uploadLatestBackup(CONFIG, PAYLOAD, {}, { fetchImpl, role: 'companion' });
+    expect(result.etag).toBe('etag-c1');
+    expect(requests.map((item) => item.url)).toEqual([
+      'https://s3.example.com/my-bucket/waymark-desk/mobile/latest.json',
+      'https://s3.example.com/my-bucket/waymark-desk/mobile/history/2026-12-29T03-00-00-000Z.json',
+    ]);
+  });
+
+  it('companion 下载与冲突检查读取 mobile/latest.json', async () => {
+    const { requests } = capture();
+    const remote = await downloadLatestBackup(CONFIG, {
+      fetchImpl: makeFetch(
+        requests,
+        () =>
+          new Response(serializeBackup(PAYLOAD), {
+            status: 200,
+            headers: { ETag: '"etag-c1"' },
+          }),
+      ),
+      role: 'companion',
+    });
+    expect(remote?.payload.exportedAt).toBe(PAYLOAD.exportedAt);
+    expect(requests[0].url).toBe(
+      'https://s3.example.com/my-bucket/waymark-desk/mobile/latest.json',
+    );
+
+    const conflictRequests = capture();
+    await checkUploadConflict(CONFIG, null, {
+      fetchImpl: makeFetch(conflictRequests.requests, () => new Response(null, { status: 404 })),
+      role: 'companion',
+    });
+    expect(conflictRequests.requests[0].url).toBe(
+      'https://s3.example.com/my-bucket/waymark-desk/mobile/latest.json',
+    );
+  });
+
+  it('uploadPreRestoreBackup 写入 pre-restore 历史快照并返回键与体积', async () => {
+    const { requests } = capture();
+    const fetchImpl = makeFetch(requests, () => new Response(null, { status: 200 }));
+    const result = await uploadPreRestoreBackup(CONFIG, PAYLOAD, { fetchImpl });
+    expect(result.key).toBe('waymark-desk/history/pre-restore-2026-12-29T03-00-00-000Z.json');
+    expect(result.size).toBeGreaterThan(0);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].method).toBe('PUT');
+    expect(requests[0].url).toBe(
+      'https://s3.example.com/my-bucket/waymark-desk/history/pre-restore-2026-12-29T03-00-00-000Z.json',
+    );
+    expect(JSON.parse(requests[0].body ?? '')).toEqual(PAYLOAD);
+  });
+
+  it('uploadPreRestoreBackup 失败会抛错而不吞掉（403 → AUTH，配置不完整 → CONFIG）', async () => {
+    const { requests } = capture();
+    const denied = await rejectError(
+      uploadPreRestoreBackup(CONFIG, PAYLOAD, {
+        fetchImpl: makeFetch(requests, () => new Response('denied', { status: 403 })),
+      }),
+    );
+    expectSyncError(denied, 'AUTH');
+
+    const invalid = await rejectError(
+      uploadPreRestoreBackup({ ...CONFIG, bucket: '' }, PAYLOAD, {
+        fetchImpl: makeFetch(requests, () => new Response(null, { status: 200 })),
+      }),
+    );
+    expectSyncError(invalid, 'CONFIG');
   });
 });

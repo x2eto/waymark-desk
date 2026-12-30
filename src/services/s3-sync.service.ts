@@ -6,6 +6,8 @@ import type { FullBackupPayload } from '@/types/schemas';
  * S3 兼容存储同步（一期）纯服务：
  * - 浏览器直连 S3，使用 SigV4 签名（aws4fetch，约 3KB）
  * - 全量备份 JSON 快照：<prefix>/latest.json + <prefix>/history/<exportedAt>.json
+ * - 单写端约定：配对的手机端写入 <prefix>/mobile/latest.json 与 mobile/history/，不覆盖电脑端备份
+ * - 覆盖本地数据前可写入 pre-restore-* 历史快照（自动备份）
  * - 通过 ETag（If-Match）与云端 exportedAt 判定并发冲突
  * 不依赖 React / DOM，便于 Vitest 单测；网络调用可通过 deps.fetchImpl 注入。
  */
@@ -20,6 +22,9 @@ export interface S3SyncConfig {
   accessKey: string;
   secretKey: string;
 }
+
+/** 单写端角色：primary=电脑端（自己配置），companion=通过配对二维码接入的手机端 */
+export type SyncRole = 'primary' | 'companion';
 
 export interface S3SyncState {
   lastSyncedAt: string;
@@ -53,6 +58,8 @@ export class S3SyncError extends Error {
 
 export interface S3SyncDeps {
   fetchImpl?: (request: Request) => Promise<Response>;
+  /** 读写角色，默认 primary；companion 使用 mobile/ 独立目录，避免覆盖电脑端备份 */
+  role?: SyncRole;
 }
 
 export interface RemoteHead {
@@ -81,6 +88,8 @@ export interface UploadConflictResult {
 export const DEFAULT_S3_PREFIX = 'waymark-desk';
 const LATEST_FILE = 'latest.json';
 const PROBE_FILE = '.waymark-probe';
+const COMPANION_DIR = 'mobile';
+const PRE_RESTORE_FILE_PREFIX = 'pre-restore-';
 
 /** 规范化配置：去首尾空白、默认前缀、去掉前缀首尾斜杠 */
 export function normalizeS3Config(config: S3SyncConfig): S3SyncConfig {
@@ -133,15 +142,39 @@ function encodeKey(key: string): string {
     .join('/');
 }
 
-export function buildLatestKey(prefix: string): string {
-  const normalized = prefix.trim().replace(/^\/+|\/+$/g, '') || DEFAULT_S3_PREFIX;
-  return `${normalized}/${LATEST_FILE}`;
+function normalizePrefix(prefix: string): string {
+  return prefix.trim().replace(/^\/+|\/+$/g, '') || DEFAULT_S3_PREFIX;
 }
 
-export function buildHistoryKey(prefix: string, exportedAt: string): string {
-  const normalized = prefix.trim().replace(/^\/+|\/+$/g, '') || DEFAULT_S3_PREFIX;
-  const safeStamp = exportedAt.replace(/[:.]/g, '-');
-  return `${normalized}/history/${safeStamp}.json`;
+/** 角色对应的对象目录：手机端（companion）统一写入 <prefix>/mobile/ 下，单写端互不覆盖 */
+function roleBase(prefix: string, role: SyncRole): string {
+  const base = normalizePrefix(prefix);
+  return role === 'companion' ? `${base}/${COMPANION_DIR}` : base;
+}
+
+function stamp(exportedAt: string): string {
+  return exportedAt.replace(/[:.]/g, '-');
+}
+
+export function buildLatestKey(prefix: string, role: SyncRole = 'primary'): string {
+  return `${roleBase(prefix, role)}/${LATEST_FILE}`;
+}
+
+export function buildHistoryKey(
+  prefix: string,
+  exportedAt: string,
+  role: SyncRole = 'primary',
+): string {
+  return `${roleBase(prefix, role)}/history/${stamp(exportedAt)}.json`;
+}
+
+/** 覆盖本地数据前的自动历史备份对象键（与普通历史快照区分） */
+export function buildPreRestoreBackupKey(
+  prefix: string,
+  exportedAt: string,
+  role: SyncRole = 'primary',
+): string {
+  return `${roleBase(prefix, role)}/history/${PRE_RESTORE_FILE_PREFIX}${stamp(exportedAt)}.json`;
 }
 
 /**
@@ -259,7 +292,7 @@ export async function headLatestBackup(config: S3SyncConfig, deps: S3SyncDeps = 
   const normalized = normalizeS3Config(config);
   const response = await sendSigned(
     normalized,
-    { method: 'HEAD', key: buildLatestKey(normalized.prefix) },
+    { method: 'HEAD', key: buildLatestKey(normalized.prefix, deps.role ?? 'primary') },
     deps,
   );
   if (response.status === 404) {
@@ -279,7 +312,7 @@ export async function downloadLatestBackup(
   const normalized = normalizeS3Config(config);
   const response = await sendSigned(
     normalized,
-    { method: 'GET', key: buildLatestKey(normalized.prefix) },
+    { method: 'GET', key: buildLatestKey(normalized.prefix, deps.role ?? 'primary') },
     deps,
   );
   if (response.status === 404) {
@@ -351,6 +384,7 @@ export async function uploadLatestBackup(
   deps: S3SyncDeps = {},
 ): Promise<UploadBackupResult> {
   const normalized = normalizeS3Config(config);
+  const role = deps.role ?? 'primary';
   const body = JSON.stringify(payload);
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (options.ifMatch) {
@@ -359,7 +393,7 @@ export async function uploadLatestBackup(
 
   const response = await sendSigned(
     normalized,
-    { method: 'PUT', key: buildLatestKey(normalized.prefix), headers, body },
+    { method: 'PUT', key: buildLatestKey(normalized.prefix, role), headers, body },
     deps,
   );
   if (!response.ok) {
@@ -381,7 +415,7 @@ export async function uploadLatestBackup(
       normalized,
       {
         method: 'PUT',
-        key: buildHistoryKey(normalized.prefix, payload.exportedAt),
+        key: buildHistoryKey(normalized.prefix, payload.exportedAt, role),
         headers: { 'content-type': 'application/json' },
         body,
       },
@@ -399,6 +433,39 @@ export async function uploadLatestBackup(
     exportedAt: payload.exportedAt,
     size: new TextEncoder().encode(body).length,
   };
+}
+
+export interface PreRestoreBackupResult {
+  key: string;
+  size: number;
+}
+
+/**
+ * 覆盖本地数据前，将本机当前全量数据写入云端历史快照（pre-restore-*.json）。
+ * 与普通上传不同：写入失败会抛出 S3SyncError，由调用方决定是否继续覆盖。
+ */
+export async function uploadPreRestoreBackup(
+  config: S3SyncConfig,
+  payload: FullBackupPayload,
+  deps: S3SyncDeps = {},
+): Promise<PreRestoreBackupResult> {
+  const errors = validateS3Config(config);
+  if (errors.length > 0) {
+    throw new S3SyncError('CONFIG', errors.join('；'));
+  }
+  const normalized = normalizeS3Config(config);
+  const role = deps.role ?? 'primary';
+  const key = buildPreRestoreBackupKey(normalized.prefix, payload.exportedAt, role);
+  const body = JSON.stringify(payload);
+  const response = await sendSigned(
+    normalized,
+    { method: 'PUT', key, headers: { 'content-type': 'application/json' }, body },
+    deps,
+  );
+  if (!response.ok) {
+    await mapErrorResponse(response, '写入覆盖前历史备份');
+  }
+  return { key, size: new TextEncoder().encode(body).length };
 }
 
 /** 将任意错误转换为可展示的中文提示 */

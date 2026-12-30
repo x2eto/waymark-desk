@@ -7,6 +7,7 @@ const RoadmapsPage = lazy(() => import('@/modules/roadmaps/RoadmapsPage'));
 const RoadmapDetailPage = lazy(() => import('@/modules/roadmaps/RoadmapDetailPage'));
 const StatisticsPage = lazy(() => import('@/modules/statistics/StatisticsPage'));
 const DataManagementPage = lazy(() => import('@/modules/data-management/DataManagementPage'));
+const PairPage = lazy(() => import('@/modules/pairing/PairPage'));
 
 function lazyPage(Component: LazyExoticComponent<ComponentType>) {
   return (
@@ -19,6 +20,8 @@ function lazyPage(Component: LazyExoticComponent<ComponentType>) {
 }
 
 export const router = createBrowserRouter([
+  // 手机配对页：独立于 AppLayout（手机扫码直达，不显示侧边栏/导航）
+  { path: '/pair', element: lazyPage(PairPage) },
   {
     path: '/',
     element: <AppLayout />,

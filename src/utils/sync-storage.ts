@@ -1,4 +1,4 @@
-import type { S3SyncConfig, S3SyncState } from '@/services/s3-sync.service';
+import type { S3SyncConfig, S3SyncState, SyncRole } from '@/services/s3-sync.service';
 import {
   readStorageItem,
   removeStorageItem,
@@ -9,6 +9,8 @@ import {
 export interface StoredS3Config extends S3SyncConfig {
   /** true 持久化到 localStorage；false 仅保存在 sessionStorage（关闭标签页即失效） */
   remember: boolean;
+  /** 单写端角色：primary=电脑端（自己配置），companion=配对二维码接入的手机端 */
+  role: SyncRole;
 }
 
 function readSessionItem(key: string): string | null {
@@ -50,7 +52,7 @@ function parseStoredConfig(raw: string | null): StoredS3Config | null {
     if (!isRecord(parsed)) {
       return null;
     }
-    const { endpoint, region, bucket, prefix, accessKey, secretKey, remember } = parsed;
+    const { endpoint, region, bucket, prefix, accessKey, secretKey, remember, role } = parsed;
     if (
       typeof endpoint !== 'string' ||
       typeof region !== 'string' ||
@@ -69,6 +71,7 @@ function parseStoredConfig(raw: string | null): StoredS3Config | null {
       accessKey,
       secretKey,
       remember: remember !== false,
+      role: role === 'companion' ? 'companion' : 'primary',
     };
   } catch {
     return null;

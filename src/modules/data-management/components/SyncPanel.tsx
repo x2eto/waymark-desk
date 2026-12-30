@@ -6,9 +6,11 @@ import {
   CloudUpload,
   Copy,
   PlugZap,
+  Smartphone,
   Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -20,7 +22,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { collectExportData, restoreFullBackup } from '@/database/repositories/backup.repo';
+import { applyRemoteRestore, backupLocalBeforeOverwrite } from '@/database/cloud-restore';
+import { collectExportData } from '@/database/repositories/backup.repo';
+import { PhonePairingSection } from '@/modules/data-management/components/PhonePairingSection';
 import {
   buildBackupPayload,
   summarizeBackup,
@@ -37,6 +41,7 @@ import {
   type RemoteBackup,
   type S3SyncConfig,
   type S3SyncState,
+  type SyncRole,
 } from '@/services/s3-sync.service';
 import { formatDateTime } from '@/utils/date';
 import { STORAGE_KEYS, writeStorageItem } from '@/utils/storage';
@@ -56,6 +61,16 @@ interface SyncPanelProps {
 interface ConflictInfo {
   remoteEtag: string | null;
   remoteExportedAt: string | null;
+}
+
+/** 待确认的恢复操作：cloud=从云端恢复本角色快照，companion=电脑端采用手机端快照 */
+type RestoreTarget =
+  | { kind: 'cloud'; remote: RemoteBackup }
+  | { kind: 'companion'; remote: RemoteBackup };
+
+interface BackupWarning {
+  message: string;
+  target: RestoreTarget;
 }
 
 const EMPTY_CONFIG: S3SyncConfig = {
@@ -112,24 +127,27 @@ const IAM_POLICY_SNIPPET = JSON.stringify(
   2,
 );
 
-/** S3 云同步面板：配置、测试连接、上传快照、从云端恢复（含冲突确认） */
+/** S3 云同步面板：配置、测试连接、上传快照、从云端恢复、手机配对与覆盖前自动历史备份 */
 export function SyncPanel({ onBackupUpdated }: SyncPanelProps) {
   const [config, setConfig] = useState<S3SyncConfig>(EMPTY_CONFIG);
   const [remember, setRemember] = useState(true);
+  const [role, setRole] = useState<SyncRole>('primary');
   const [syncState, setSyncState] = useState<S3SyncState | null>(null);
   const [testing, setTesting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [conflict, setConflict] = useState<ConflictInfo | null>(null);
-  const [pendingRestore, setPendingRestore] = useState<RemoteBackup | null>(null);
+  const [pendingRestore, setPendingRestore] = useState<RestoreTarget | null>(null);
+  const [backupWarning, setBackupWarning] = useState<BackupWarning | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const stored = loadS3Config();
     if (stored) {
-      const { remember: storedRemember, ...rest } = stored;
+      const { remember: storedRemember, role: storedRole, ...rest } = stored;
       setConfig(rest);
       setRemember(storedRemember);
+      setRole(storedRole);
     }
     setSyncState(loadSyncState());
   }, []);
@@ -169,7 +187,7 @@ export function SyncPanel({ onBackupUpdated }: SyncPanelProps) {
       return;
     }
     setConfig(normalized);
-    const saved = saveS3Config({ ...normalized, remember });
+    const saved = saveS3Config({ ...normalized, remember, role });
     if (!saved) {
       toast.error('保存配置失败：浏览器存储不可用');
       return;
@@ -201,7 +219,7 @@ export function SyncPanel({ onBackupUpdated }: SyncPanelProps) {
   ): Promise<void> {
     const data = await collectExportData();
     const payload = buildBackupPayload(data);
-    const result = await uploadLatestBackup(normalized, payload, { ifMatch });
+    const result = await uploadLatestBackup(normalized, payload, { ifMatch }, { role });
     markSynced(result.etag, payload.exportedAt);
     toast.success(
       force
@@ -217,7 +235,7 @@ export function SyncPanel({ onBackupUpdated }: SyncPanelProps) {
     }
     setUploading(true);
     try {
-      const check = await checkUploadConflict(normalized, syncState);
+      const check = await checkUploadConflict(normalized, syncState, { role });
       if (check.conflict) {
         setConflict({
           remoteEtag: check.remoteEtag,
@@ -267,7 +285,7 @@ export function SyncPanel({ onBackupUpdated }: SyncPanelProps) {
         toast.info('云端暂无备份，请先上传一次');
         return;
       }
-      setPendingRestore(remote);
+      setPendingRestore({ kind: 'cloud', remote });
     } catch (error) {
       console.error(error);
       toast.error(describeS3Error(error, '读取云端备份失败，请检查配置与网络'));
@@ -277,14 +295,46 @@ export function SyncPanel({ onBackupUpdated }: SyncPanelProps) {
   }
 
   async function handleConfirmRestore() {
-    if (!pendingRestore) {
+    const target = pendingRestore;
+    if (!target) {
       return;
     }
-    try {
-      await restoreFullBackup(pendingRestore.payload);
-      markSynced(pendingRestore.etag, pendingRestore.payload.exportedAt);
+    const normalized = getValidatedConfig();
+    if (!normalized) {
       setPendingRestore(null);
-      toast.success('已从云端恢复全部数据');
+      return;
+    }
+    // 覆盖前自动把本机当前数据写入云端历史快照（pre-restore-*.json）；失败时让用户二次确认
+    try {
+      await backupLocalBeforeOverwrite(normalized, role);
+    } catch (error) {
+      console.error(error);
+      setPendingRestore(null);
+      setBackupWarning({
+        message: describeS3Error(error, '请检查网络、写入权限或 CORS 配置'),
+        target,
+      });
+      return;
+    }
+    await finishRestore(target, normalized);
+  }
+
+  async function finishRestore(target: RestoreTarget, normalized: S3SyncConfig) {
+    try {
+      const state = await applyRemoteRestore(target.remote, {
+        config: normalized,
+        role,
+        sourceKind: target.kind === 'companion' ? 'companion' : 'cloud',
+      });
+      setSyncState(state);
+      onBackupUpdated?.(state.lastSyncedAt);
+      setPendingRestore(null);
+      setBackupWarning(null);
+      toast.success(
+        target.kind === 'companion'
+          ? '已用手机端快照替换本机数据；点击「立即上传」可把结果更新到电脑端备份'
+          : '已从云端恢复全部数据',
+      );
     } catch (error) {
       console.error(error);
       toast.error('恢复失败：本地数据未被修改，请重试');
@@ -292,12 +342,26 @@ export function SyncPanel({ onBackupUpdated }: SyncPanelProps) {
     }
   }
 
+  async function handleForceRestore() {
+    const warning = backupWarning;
+    if (!warning) {
+      return;
+    }
+    const normalized = getValidatedConfig();
+    if (!normalized) {
+      return;
+    }
+    await finishRestore(warning.target, normalized);
+  }
+
   function handleClear() {
     clearS3Config();
     clearSyncState();
     setConfig(EMPTY_CONFIG);
     setRemember(true);
+    setRole('primary');
     setSyncState(null);
+    setBackupWarning(null);
     toast.success('已清除 S3 配置与同步记录');
   }
 
@@ -313,20 +377,35 @@ export function SyncPanel({ onBackupUpdated }: SyncPanelProps) {
     }
   }
 
-  const restoreSummary = pendingRestore ? summarizeBackup(pendingRestore.payload) : null;
+  const restoreSummary = pendingRestore ? summarizeBackup(pendingRestore.remote.payload) : null;
+  const restoreIsCompanion = pendingRestore?.kind === 'companion';
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex flex-wrap items-center gap-2">
           <Cloud className="size-4" />
           S3 云同步
+          {role === 'companion' && <Badge variant="secondary">手机端 · 单写端</Badge>}
         </CardTitle>
         <CardDescription>
-          填写你自己的 S3 兼容存储（AWS S3 / Cloudflare R2 / MinIO 等），手动将全量备份上传到云端，或在新设备上从云端恢复。
+          填写你自己的 S3 兼容存储（AWS S3 / Cloudflare R2 / MinIO 等），手动将全量备份上传到云端，或在新设备上从云端恢复；也可用「手机配对」让手机扫码免手输配置。
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {role === 'companion' && (
+          <div className="space-y-1 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <Smartphone className="size-4" />
+              手机端（已配对 · 单写端）
+            </p>
+            <p className="text-muted-foreground">
+              本机通过电脑端配对二维码接入：上传写入 <code>&lt;prefix&gt;/mobile/latest.json</code> 与{' '}
+              <code>&lt;prefix&gt;/mobile/history/</code>，不会覆盖电脑端备份；「从云端恢复」读取电脑端{' '}
+              <code>&lt;prefix&gt;/latest.json</code>。按单写端约定，同一时间只在一端修改；覆盖本机前会自动把本机数据备份到云端历史。
+            </p>
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="s3-endpoint">Endpoint（选填）</Label>
@@ -440,10 +519,18 @@ export function SyncPanel({ onBackupUpdated }: SyncPanelProps) {
         )}
 
         <p className="text-xs text-muted-foreground">
-          上传会写入 <code>&lt;prefix&gt;/latest.json</code> 并保留{' '}
-          <code>&lt;prefix&gt;/history/</code> 历史快照；恢复前会校验备份格式，确认后覆盖本地全部数据。
+          上传会写入 <code>&lt;prefix&gt;/latest.json</code>（手机端配对后为{' '}
+          <code>&lt;prefix&gt;/mobile/latest.json</code>）并保留 <code>history/</code> 历史快照；恢复前会校验备份格式，
+          覆盖前自动把本机现有数据备份为 <code>pre-restore-*.json</code> 历史快照（备份失败会再次确认），确认后覆盖本地全部数据。
           多设备场景下若云端版本已被其他设备更新，上传时会先提示冲突，不会静默覆盖。
         </p>
+
+        {role === 'primary' && (
+          <PhonePairingSection
+            config={config}
+            onAdoptCompanion={(remote) => setPendingRestore({ kind: 'companion', remote })}
+          />
+        )}
 
         <details className="rounded-lg border bg-muted/30 p-3 text-xs">
           <summary className="cursor-pointer font-medium text-foreground">
@@ -508,12 +595,15 @@ export function SyncPanel({ onBackupUpdated }: SyncPanelProps) {
             setPendingRestore(null);
           }
         }}
-        title="从云端恢复备份"
+        title={restoreIsCompanion ? '用手机快照替换本机数据' : '从云端恢复备份'}
         description={
           <div className="space-y-1.5">
             {restoreSummary && (
               <>
-                <p>云端版本导出时间：{formatDateTime(restoreSummary.exportedAt)}</p>
+                <p>
+                  {restoreIsCompanion ? '手机端快照' : '云端版本'}导出时间：
+                  {formatDateTime(restoreSummary.exportedAt)}
+                </p>
                 <p>
                   包含：路线 {restoreSummary.roadmapCount}、阶段 {restoreSummary.phaseCount}、任务{' '}
                   {restoreSummary.taskCount}、笔记 {restoreSummary.noteCount}、资料{' '}
@@ -521,12 +611,51 @@ export function SyncPanel({ onBackupUpdated }: SyncPanelProps) {
                 </p>
               </>
             )}
-            <p className="text-destructive">恢复会覆盖当前浏览器中的全部学习数据，且不可撤销。</p>
+            {restoreIsCompanion ? (
+              <>
+                <p className="text-destructive">
+                  替换会覆盖当前浏览器中的全部学习数据；请在手机端是唯一修改端时使用（单写端约定）。
+                </p>
+                <p>
+                  替换前会自动将本机现有数据备份到云端历史快照（{' '}
+                  <code>pre-restore-*.json</code>，本机无数据则跳过）。
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-destructive">恢复会覆盖当前浏览器中的全部学习数据。</p>
+                <p>
+                  恢复前会自动将本机现有数据备份到云端历史快照（{' '}
+                  <code>pre-restore-*.json</code>，本机无数据则跳过）。
+                </p>
+              </>
+            )}
           </div>
         }
         confirmLabel="覆盖本地并恢复"
         cancelLabel="取消"
         onConfirm={handleConfirmRestore}
+      />
+
+      <ConfirmDialog
+        open={Boolean(backupWarning)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBackupWarning(null);
+          }
+        }}
+        title="覆盖前自动备份失败"
+        description={
+          <div className="space-y-1.5">
+            <p>未能把本机当前数据写入云端历史快照：{backupWarning?.message}</p>
+            <p className="text-destructive">
+              继续恢复会直接覆盖本机数据，且无法从云端历史回滚；建议先取消并导出 JSON 备份。
+            </p>
+          </div>
+        }
+        confirmLabel="仍要覆盖"
+        cancelLabel="取消"
+        onConfirm={handleForceRestore}
       />
     </Card>
   );
