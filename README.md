@@ -100,6 +100,20 @@ tests/e2e/                  # Playwright 端到端测试（核心主流程 / 异
 - **逾期口径**：仅 `todo` / `doing` 且 `plannedDate` 早于本地今天的任务算逾期；统计与 Dashboard 一致，排除已归档路线。
 - **异常兜底**：启动时探测 IndexedDB 可用性，不可用直接展示降级页；渲染异常与懒加载分包失败由全局 / 页面级 `ErrorBoundary` 接管；存储类异常经 `utils/errors.ts` 映射为中文指引，UI 操作 `try/catch + toast`，未捕获的存储拒绝由全局监听兜底；成果图片上传前拦截类型不符与超过 20MB 的文件。
 
+## 部署（静态托管）
+
+`pnpm build` 产出纯静态 `dist/`。项目使用 history 路由（`createBrowserRouter`），已内置各平台的 SPA 子路由刷新兜底，直接访问或刷新 `/statistics`、`/roadmaps/:roadmapId`、`/data` 等子路由不会 404：
+
+| 托管平台 | 兜底方式 | 仓库位置 |
+|---|---|---|
+| Cloudflare Pages / Netlify | `_redirects`：`/* /index.html 200` | `public/_redirects`（构建时复制到 `dist/`） |
+| Vercel | `rewrites` 将非 `assets/` 路径重写到 `/index.html` | `vercel.json` |
+| GitHub Pages 等纯静态托管 | 构建时复制 `index.html` 为 `404.html` | `vite.config.ts` 的 `spaFallback404` 插件 |
+| Nginx / 宝塔 | `try_files $uri $uri/ /index.html;` | `deploy/nginx.conf` |
+
+- 部署到子路径（如 GitHub Pages 项目站点 `https://<user>.github.io/waymark-desk/`）时，需将 Vite 的 `base` 设为该前缀，否则 `/assets/*` 会 404。
+- 构建后 `dist/` 应包含 `_redirects` 与内容一致的 `404.html`；`tests/e2e/spa-fallback.spec.ts` 覆盖了子路由直接访问 / 刷新与构建产物检查。
+
 ## 当前状态
 
 - [x] M1 Week 1：工程基建、UI 组件底座、路由与布局、主题切换、数据模型、Dexie 与 Repository、Seed 示例数据、进度计算服务与单测
